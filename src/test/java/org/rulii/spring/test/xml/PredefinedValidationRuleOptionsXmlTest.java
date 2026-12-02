@@ -106,10 +106,7 @@ class PredefinedValidationRuleOptionsXmlTest {
         flips("alpha", "", "allowSpace=\"true\"", "abc def", FAIL, PASS);
         flips("alphaNumeric", "", "allowSpace=\"true\"", "abc 123", FAIL, PASS);
         flips("numeric", "", "allowSpace=\"true\"", "123 45", FAIL, PASS);
-        // Without the attribute the padded value passes on rulii 2.2.0 (the builder started with the
-        // setting on) and fails from rulii 2.3.0; assert the half that holds on both until this
-        // module builds against 2.3.0, then make it flips(..., FAIL, PASS) like the others.
-        assertEquals(PASS, outcome("decimal", "allowSpace=\"true\"", "    100.00  "));
+        flips("decimal", "", "allowSpace=\"true\"", "    100.00  ", FAIL, PASS);
         // false is the default: nothing is switched on.
         assertEquals(FAIL, outcome("alpha", "allowSpace=\"false\"", "abc def"));
     }

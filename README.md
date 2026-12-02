@@ -19,7 +19,7 @@
 
 - [What is it?](#what-is-it)
 - [Features](#features)
-- [What's New in 2.3.0 (unreleased)](#whats-new-in-230-unreleased)
+- [What's New in 2.3.0](#whats-new-in-230)
 - [What's New in 2.2.0](#whats-new-in-220)
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
@@ -63,7 +63,7 @@ reading this guide.
 
 ---
 
-## What's New in 2.3.0 (unreleased)
+## What's New in 2.3.0
 
 - **Bean Validation on rulii is opt-in (breaking)** — [rulii-bean-validation](https://github.com/algox/rulii-bean-validation)
   is now an optional dependency of rulii-spring and no longer comes with it. Add `org.rulii:rulii-bean-validation`
@@ -74,6 +74,14 @@ reading this guide.
   whatever the dependency order. `@Validate` and `@Expr` on an entity are not checked at persist time; validate the
   entity through the `Validator` bean before saving. An application that removes Hibernate Validator has JPA
   validate with rulii.
+- **All 48 built-in validators in XML** — the eleven validators added in rulii 2.2.0 have elements now, and every
+  setting of a validator's builder is an optional attribute (`allowSpace`, `inclusive`, `flags` and the rest).
+- **Jakarta EL as `${...}`** — an `@Expr` or script in `jakarta-el` written as `${...}` is no longer taken for a
+  Spring property placeholder; `${...}` and `#{...}` both work.
+- **Built against rulii 2.3.0** — two behaviour changes reach XML: a flow-level `<r:on-exception>` now recovers the
+  failed step and the flow continues (end the handler with `<r:exit/>` for the old behaviour), and `<r:decimal>`
+  rejects surrounding spaces unless `allowSpace="true"`. See the
+  [rulii changelog](https://github.com/algox/rulii/blob/develop/change-log.md).
 
 ---
 
@@ -110,13 +118,13 @@ Full details in the [changelog](change-log.md).
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-spring</artifactId>
-    <version>2.2.0</version>
+    <version>2.3.0</version>
 </dependency>
 ```
 
 **Gradle**
 ```groovy
-implementation 'org.rulii:rulii-spring:2.2.0'
+implementation 'org.rulii:rulii-spring:2.3.0'
 ```
 
 > rulii-spring transitively pulls in `org.rulii:rulii`. You do not need to declare it separately.
@@ -305,7 +313,8 @@ A few things worth knowing:
 - **Property placeholders**: script text may contain `${property:default}` placeholders, resolved once at
   startup against the Spring `Environment` with the same semantics as `@Value` — a missing key without a
   default fails startup naming the placeholder, and `\${...}` escapes to a literal. Disable with
-  `rulii.scripts.resolvePlaceholders=false`.
+  `rulii.scripts.resolvePlaceholders=false`. Jakarta EL scripts (`jakarta-el`) are left as written, because
+  `${...}` is EL's own syntax.
 - **Trust model**: SpEL expressions run with the full power of the evaluation context. Treat rule
   expressions as trusted code (the same trust level as Spring bean XML) — never assemble them from user input.
 
@@ -327,7 +336,7 @@ rulii-spring makes it the application's Bean Validation provider, wired into the
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-bean-validation</artifactId>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 

@@ -30,6 +30,7 @@ import org.rulii.registry.RuleRegistry;
 import org.rulii.rule.Rule;
 import org.rulii.validation.RuleViolation;
 import org.rulii.validation.beans.BeanValidator;
+import org.rulii.validation.beans.Expr;
 import org.rulii.validation.beans.Validate;
 import org.rulii.validation.rules.Validators;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -123,6 +124,25 @@ class BeanValidationConfigTest {
         assertTrue(thrown.getConstraintViolations().iterator().next().getPropertyPath().toString().startsWith("place."));
     }
 
+    @Test
+    void elExpressionsAreNotTakenForPropertyPlaceholders() {
+        // rulii.scripts.resolvePlaceholders is on (the default): ${...} in Jakarta EL must still reach the EL compiler.
+        Range range = new Range();
+        range.min = 5;
+        range.max = 1;
+
+        List<String> codes = new ArrayList<>();
+        for (ConstraintViolation<Range> violation : validator.validate(range)) {
+            codes.add(((RuleViolation) violation).getErrorCode());
+        }
+        codes.sort(null);
+
+        assertEquals(List.of("range.dollar", "range.hash"), codes);
+
+        range.max = 9;
+        assertTrue(validator.validate(range).isEmpty());
+    }
+
     private static List<String> report(Set<? extends ConstraintViolation<?>> violations) {
         List<String> result = new ArrayList<>();
 
@@ -140,6 +160,14 @@ class BeanValidationConfigTest {
         public String code;
 
         public String customer;
+    }
+
+    @Expr(value = "${max >= min}", lang = "jakarta-el", errorCode = "range.dollar", message = "max must not be below min")
+    @Expr(value = "#{max >= min}", lang = "jakarta-el", errorCode = "range.hash", message = "max must not be below min")
+    public static class Range {
+        public int min;
+
+        public int max;
     }
 
     @Validated

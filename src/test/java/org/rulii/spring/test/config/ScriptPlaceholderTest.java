@@ -19,6 +19,7 @@ package org.rulii.spring.test.config;
 
 import org.junit.jupiter.api.Test;
 import org.rulii.context.RuleContext;
+import org.rulii.model.condition.Condition;
 import org.rulii.registry.RuleRegistry;
 import org.rulii.rule.Rule;
 import org.rulii.script.Script;
@@ -110,6 +111,23 @@ class ScriptPlaceholderTest {
             SpelScriptProcessor processor = new SpelScriptProcessor("el", "ctx");
             assertEquals(Boolean.TRUE, processor.evaluate(script, ruleCtx("value", 20)));
             assertEquals(Boolean.FALSE, processor.evaluate(script, ruleCtx("value", 21)));
+        }
+    }
+
+    @Test
+    void jakartaElTextIsNotTreatedAsPlaceholders() {
+        try (AnnotationConfigApplicationContext context = newContext()) {
+            // ${...} is Jakarta EL's own syntax; the resolver must leave it to the EL compiler.
+            Condition dollar = Condition.builder().build(Script.builder().build("jakarta-el", "${ctx.age >= 18}"));
+            Condition hash = Condition.builder().build(Script.builder().build("jakarta-el", "#{ctx.age >= 18}"));
+
+            assertTrue(dollar.isTrue(ruleCtx("age", 18)));
+            assertFalse(dollar.isTrue(ruleCtx("age", 17)));
+            assertTrue(hash.isTrue(ruleCtx("age", 18)));
+
+            // discount.cap=20 is in the environment, but in EL text it names a binding, not a property.
+            Condition cap = Condition.builder().build(Script.builder().build("jakarta-el", "${discount.cap == 5}"));
+            assertTrue(cap.isTrue(ruleCtx("discount", Map.of("cap", 5))));
         }
     }
 

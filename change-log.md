@@ -1,6 +1,16 @@
 # Changelog
 
-## [2.3.0] (unreleased)
+## [2.3.0]
+
+Built against rulii `2.3.0`; the optional `rulii-bean-validation` dependency is `1.1.0`.
+
+### From rulii 2.3.0
+
+- **Jakarta EL written as `${...}` works (#2).** A `jakarta-el` script (an `@Expr` or `@Bind(expr = ...)` of rulii-bean-validation, an XML rule script, a script built in code) is no longer run through the property placeholder resolver, which took `${...}` for a Spring placeholder and failed with `PlaceholderResolutionException`. Behaviour change: a property placeholder inside a `jakarta-el` script is no longer resolved; pass the value in as a binding. Every other language is unchanged.
+- **Behaviour change: a flow-level `<r:on-exception>` recovers the failed step and the flow continues** with the next top-level step; up to 2.2.0 the flow ended after the handler. A failure inside `<r:when>`, `<r:for-each>` or `<r:scope>` abandons the rest of that container and the flow resumes after it. End the handler with `<r:exit/>` to keep the old behaviour.
+- **Behaviour change: `<r:decimal>` no longer accepts leading or trailing spaces** unless `allowSpace="true"`.
+
+The rulii change log has the full list.
 
 ### Bean Validation
 

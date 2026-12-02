@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:r="http://www.rulii.org/schema/rulii"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.rulii.org/schema/rulii
+           https://www.rulii.org/spring/rulii-spring.xsd">
+
+    <r:scripting defaultLanguage="el"/>
+
+    <!-- The flow-level handler recovers the failed step; the next top-level step runs. -->
+    <r:ruleflow name="HandlerContinueFlow">
+        <r:execute>#ctx.noSuchBinding.explode()</r:execute>
+        <r:execute>#ctx.after = true</r:execute>
+
+        <r:on-exception exception="java.lang.Exception">
+            <r:execute>#ctx.handled = true</r:execute>
+        </r:on-exception>
+    </r:ruleflow>
+
+    <!-- exit in the handler stops the flow, which is what every flow-level handler did up to 2.2.0. -->
+    <r:ruleflow name="HandlerExitFlow">
+        <r:execute>#ctx.noSuchBinding.explode()</r:execute>
+        <r:execute>#ctx.after = true</r:execute>
+
+        <r:on-exception exception="java.lang.Exception">
+            <r:execute>#ctx.handled = true</r:execute>
+            <r:exit/>
+        </r:on-exception>
+    </r:ruleflow>
+
+    <!-- A failure inside a container abandons the rest of the container; the flow resumes after it. -->
+    <r:ruleflow name="HandlerContainerFlow">
+        <r:scope name="work">
+            <r:execute>#ctx.noSuchBinding.explode()</r:execute>
+            <r:execute>#ctx.inner = true</r:execute>
+        </r:scope>
+        <r:execute>#ctx.after = true</r:execute>
+
+        <r:on-exception exception="java.lang.Exception">
+            <r:execute>#ctx.handled = true</r:execute>
+        </r:on-exception>
+    </r:ruleflow>
+
+</beans>
