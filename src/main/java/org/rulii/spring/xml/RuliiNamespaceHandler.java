@@ -19,8 +19,6 @@ package org.rulii.spring.xml;
 
 import org.springframework.beans.factory.xml.NamespaceHandlerSupport;
 import org.springframework.util.StringUtils;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,26 +44,17 @@ public class RuliiNamespaceHandler extends NamespaceHandlerSupport {
      * @param element any element of the document being parsed
      * @return the declared default language, or {@link #DEFAULT_LANGUAGE} if none is declared
      */
-    static String getDefaultLanguage(Element element) {
-        NodeList list = element.getOwnerDocument().getElementsByTagNameNS(NAMESPACE_URI, "scripting");
+    static String getDefaultLanguage(RuliiNode element) {
+        RuliiNode scripting = element.fileLevel("scripting");
 
-        if (list.getLength() > 0) {
-            String language = ((Element) list.item(0)).getAttribute("defaultLanguage");
+        if (scripting != null) {
+            String language = scripting.attribute("defaultLanguage");
             if (StringUtils.hasText(language)) return language;
         }
 
         return DEFAULT_LANGUAGE;
     }
 
-    /**
-     * Parses an {@code xs:boolean} attribute value. Unlike {@link Boolean#parseBoolean},
-     * this honors the full XML Schema lexical space: {@code "true"} and {@code "1"} are
-     * true; {@code "false"} and {@code "0"} are false.
-     *
-     * @param value        the raw attribute value; may be null or blank
-     * @param defaultValue the value to return when the attribute is absent or blank
-     * @return the parsed boolean
-     */
     /**
      * The category of an artifact element: its own {@code category} attribute, else the file's
      * {@code <rulii:defaults category="...">}, else null.
@@ -74,11 +63,11 @@ public class RuliiNamespaceHandler extends NamespaceHandlerSupport {
      * @return the category as written, or null
      * @since 2.1
      */
-    static String getCategory(Element element) {
-        String own = element.getAttribute("category");
+    static String getCategory(RuliiNode element) {
+        String own = element.attribute("category");
         if (StringUtils.hasText(own)) return own;
-        Element defaults = defaults(element);
-        String fileLevel = defaults != null ? defaults.getAttribute("category") : null;
+        RuliiNode defaults = element.fileLevel("defaults");
+        String fileLevel = defaults != null ? defaults.attribute("category") : null;
         return StringUtils.hasText(fileLevel) ? fileLevel : null;
     }
 
@@ -91,17 +80,12 @@ public class RuliiNamespaceHandler extends NamespaceHandlerSupport {
      * @return the tags as written, in order; empty when none
      * @since 2.1
      */
-    static List<String> getTags(Element element) {
+    static List<String> getTags(RuliiNode element) {
         List<String> tags = new ArrayList<>();
-        Element defaults = defaults(element);
-        if (defaults != null) tags.addAll(splitTags(defaults.getAttribute("tags")));
-        tags.addAll(splitTags(element.getAttribute("tags")));
+        RuliiNode defaults = element.fileLevel("defaults");
+        if (defaults != null) tags.addAll(splitTags(defaults.attribute("tags")));
+        tags.addAll(splitTags(element.attribute("tags")));
         return tags;
-    }
-
-    private static Element defaults(Element element) {
-        NodeList list = element.getOwnerDocument().getElementsByTagNameNS(NAMESPACE_URI, "defaults");
-        return list.getLength() > 0 ? (Element) list.item(0) : null;
     }
 
     private static List<String> splitTags(String value) {
@@ -109,6 +93,15 @@ public class RuliiNamespaceHandler extends NamespaceHandlerSupport {
         return Arrays.asList(value.split(","));
     }
 
+    /**
+     * Parses an {@code xs:boolean} attribute value. Unlike {@link Boolean#parseBoolean},
+     * this honors the full XML Schema lexical space: {@code "true"} and {@code "1"} are
+     * true; {@code "false"} and {@code "0"} are false.
+     *
+     * @param value        the raw attribute value; may be null or blank
+     * @param defaultValue the value to return when the attribute is absent or blank
+     * @return the parsed boolean
+     */
     static boolean parseBooleanAttribute(String value, boolean defaultValue) {
         if (!StringUtils.hasText(value)) return defaultValue;
 

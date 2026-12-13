@@ -20,7 +20,6 @@ package org.rulii.spring.xml;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.StringUtils;
-import org.springframework.util.xml.DomUtils;
 import org.w3c.dom.Element;
 
 /**
@@ -55,7 +54,7 @@ class ValidationRuleBeanDefinitionParser extends AbstractRuliiBeanDefinitionPars
 
     @Override
     protected void doParse(Element element, ParserContext parserContext, BeanDefinitionBuilder builder) {
-        populate(element, builder, parserContext);
+        populate(new DomNode(element), builder, DefinitionContext.of(parserContext));
     }
 
     /**
@@ -64,29 +63,29 @@ class ValidationRuleBeanDefinitionParser extends AbstractRuliiBeanDefinitionPars
      * {@link RuleSetBeanDefinitionParser} when processing inline validation rules inside a
      * {@code <rulii:rules>} block, so both declaration styles always parse identically.
      *
-     * @param element       the {@code <validationRule>} element
-     * @param builder       the builder to populate
-     * @param parserContext the parser context used for error reporting
+     * @param element the {@code <validationRule>} element
+     * @param builder the builder to populate
+     * @param context the definition context used for error reporting
      */
-    static void populate(Element element, BeanDefinitionBuilder builder, ParserContext parserContext) {
+    static void populate(RuliiNode element, BeanDefinitionBuilder builder, DefinitionContext context) {
 
-        builder.addPropertyValue("name", element.getAttribute("name"));
-        builder.addPropertyValue("description", element.getAttribute("description"));
+        builder.addPropertyValue("name", element.attribute("name"));
+        builder.addPropertyValue("description", element.attribute("description"));
         builder.addPropertyValue("category", RuliiNamespaceHandler.getCategory(element));
         builder.addPropertyValue("tags", RuliiNamespaceHandler.getTags(element));
         builder.addPropertyValue("defaultLanguage", RuliiNamespaceHandler.getDefaultLanguage(element));
 
-        String errorCode = element.getAttribute("errorCode");
-        String severity = element.getAttribute("severity");
-        String errorMessage = element.getAttribute("errorMessage");
-        String defaultMessage = element.getAttribute("defaultMessage");
+        String errorCode = element.attribute("errorCode");
+        String severity = element.attribute("severity");
+        String errorMessage = element.attribute("errorMessage");
+        String defaultMessage = element.attribute("defaultMessage");
 
         builder.addPropertyValue("errorCode",      errorCode);
         if (StringUtils.hasText(severity)) builder.addPropertyValue("severity",       severity);
         if (StringUtils.hasText(errorMessage)) builder.addPropertyValue("errorMessage",   errorMessage);
         if (StringUtils.hasText(defaultMessage)) builder.addPropertyValue("defaultMessage", defaultMessage);
 
-        ScriptExpression given = ScriptExpression.fromAttributeOrChild(element, "given", parserContext);
+        ScriptExpression given = ScriptExpression.fromAttributeOrChild(element, "given", context);
 
         if (given != null) builder.addPropertyValue("condition", given);
     }

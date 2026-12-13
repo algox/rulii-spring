@@ -21,7 +21,6 @@ import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.ManagedList;
 import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.StringUtils;
-import org.springframework.util.xml.DomUtils;
 import org.w3c.dom.Element;
 
 import java.util.List;
@@ -57,7 +56,7 @@ class RuleBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
 
     @Override
     protected void doParse(Element element, ParserContext parserContext, BeanDefinitionBuilder builder) {
-        populate(element, builder, parserContext);
+        populate(new DomNode(element), builder, DefinitionContext.of(parserContext));
     }
 
     /**
@@ -66,34 +65,34 @@ class RuleBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * {@link RuleSetBeanDefinitionParser} when processing inline rules inside a
      * {@code <rulii:rules>} block, so both declaration styles always parse identically.
      *
-     * @param element       the {@code <rule>} element
-     * @param builder       the builder to populate
-     * @param parserContext the parser context used for error reporting
+     * @param element the {@code <rule>} element
+     * @param builder the builder to populate
+     * @param context the definition context used for error reporting
      */
-    static void populate(Element element, BeanDefinitionBuilder builder, ParserContext parserContext) {
+    static void populate(RuliiNode element, BeanDefinitionBuilder builder, DefinitionContext context) {
 
-        builder.addPropertyValue("name", element.getAttribute("name"));
-        builder.addPropertyValue("description", element.getAttribute("description"));
+        builder.addPropertyValue("name", element.attribute("name"));
+        builder.addPropertyValue("description", element.attribute("description"));
         builder.addPropertyValue("category", RuliiNamespaceHandler.getCategory(element));
         builder.addPropertyValue("tags", RuliiNamespaceHandler.getTags(element));
         builder.addPropertyValue("defaultLanguage", RuliiNamespaceHandler.getDefaultLanguage(element));
 
-        ScriptExpression preCondition = ScriptExpression.fromAttributeOrChild(element, "pre-condition", parserContext);
+        ScriptExpression preCondition = ScriptExpression.fromAttributeOrChild(element, "pre-condition", context);
         if (preCondition != null) {
             builder.addPropertyValue("preCondition", preCondition);
         }
 
-        ScriptExpression given = ScriptExpression.fromAttributeOrChild(element, "given", parserContext);
+        ScriptExpression given = ScriptExpression.fromAttributeOrChild(element, "given", context);
         if (given != null) {
             builder.addPropertyValue("condition", given);
         }
 
-        String thenAttribute = element.getAttribute("then");
-        List<Element> actions = DomUtils.getChildElementsByTagName(element, "then");
+        String thenAttribute = element.attribute("then");
+        List<RuliiNode> actions = element.children("then");
 
         if (StringUtils.hasText(thenAttribute) && !actions.isEmpty()) {
-            parserContext.getReaderContext().error("<" + element.getLocalName()
-                    + "> declares [then] both as an attribute and as child element(s); use one or the other.", element);
+            context.error(element.display()
+                    + " declares [then] both as an attribute and as child element(s); use one or the other.", element);
         }
 
         if (StringUtils.hasText(thenAttribute)) {
@@ -102,11 +101,11 @@ class RuleBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
             builder.addPropertyValue("thenActions", thenActions);
         } else if (!actions.isEmpty()) {
             ManagedList<ScriptExpression> thenActions = new ManagedList<>();
-            actions.forEach(e -> thenActions.add(ScriptExpression.parse(e, parserContext)));
+            actions.forEach(e -> thenActions.add(ScriptExpression.parse(e, context)));
             builder.addPropertyValue("thenActions", thenActions);
         }
 
-        ScriptExpression otherwise = ScriptExpression.fromAttributeOrChild(element, "otherwise", parserContext);
+        ScriptExpression otherwise = ScriptExpression.fromAttributeOrChild(element, "otherwise", context);
         if (otherwise != null) {
             builder.addPropertyValue("otherwiseAction", otherwise);
         }

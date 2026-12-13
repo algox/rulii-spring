@@ -17,10 +17,8 @@
  */
 package org.rulii.spring.xml;
 
-import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
-import org.w3c.dom.Element;
 
 /**
  * Holds the value source for a predefined validation rule element — either a named binding
@@ -72,19 +70,19 @@ class ValueSource {
      * Checks {@code binding} first; falls back to {@code expr} attribute or text body.
      * A missing value source is reported as a parse error with the XML source location.
      *
-     * @param element       the predefined validation rule element
-     * @param parserContext the parser context used for error reporting
+     * @param element the predefined validation rule element
+     * @param context the definition context used for error reporting
      * @return a {@link ValueSource} representing either a binding or a script expression
      */
-    static ValueSource parse(Element element, ParserContext parserContext) {
-        String binding = element.getAttribute("binding");
+    static ValueSource parse(RuliiNode element, DefinitionContext context) {
+        String binding = element.attribute("binding");
         if (StringUtils.hasText(binding)) return new ValueSource(binding);
 
         ScriptExpression script = ScriptExpression.tryParse(element);
 
         if (script == null) {
-            parserContext.getReaderContext().error("<" + element.getLocalName()
-                    + "> must supply either a binding attribute or a script expression (expr attribute or element body).", element);
+            context.error(element.display()
+                    + " must supply either a binding attribute or a script expression (expr attribute or element body).", element);
             return null;
         }
 

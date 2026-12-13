@@ -34,7 +34,6 @@ import org.rulii.spring.xml.RuleFlowCommandDefinition.WithParam;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.StringUtils;
-import org.springframework.util.xml.DomUtils;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
@@ -72,47 +71,51 @@ class RuleFlowBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
 
     @Override
     protected void doParse(Element element, ParserContext parserContext, BeanDefinitionBuilder builder) {
+        populate(new DomNode(element), builder, DefinitionContext.of(parserContext));
+    }
 
-        builder.addPropertyValue("name", element.getAttribute("name"));
-        builder.addPropertyValue("description", element.getAttribute("description"));
+    static void populate(RuliiNode element, BeanDefinitionBuilder builder, DefinitionContext context) {
+
+        builder.addPropertyValue("name", element.attribute("name"));
+        builder.addPropertyValue("description", element.attribute("description"));
         builder.addPropertyValue("category", RuliiNamespaceHandler.getCategory(element));
         builder.addPropertyValue("tags", RuliiNamespaceHandler.getTags(element));
         builder.addPropertyValue("defaultLanguage", RuliiNamespaceHandler.getDefaultLanguage(element));
 
         // <context ref="..."/> - must be first per the schema sequence
-        Element context = DomUtils.getChildElementByTagName(element, "context");
-        if (context != null) builder.addPropertyValue("contextRef", requiredAttribute(context, "ref", parserContext));
+        RuliiNode contextElement = element.child("context");
+        if (contextElement != null) builder.addPropertyValue("contextRef", requiredAttribute(contextElement, "ref", context));
 
         // <param> elements (same grammar as <ruleset>)
-        List<Element> params = DomUtils.getChildElementsByTagName(element, "param");
+        List<RuliiNode> params = element.children("param");
         if (!params.isEmpty()) {
             List<RuleSetFactoryBean.InputParameterDefinition> definitions = new ArrayList<>();
-            for (Element param : params) {
-                definitions.add(RuleSetBeanDefinitionParser.parseParam(param, parserContext));
+            for (RuliiNode param : params) {
+                definitions.add(RuleSetBeanDefinitionParser.parseParam(param, context));
             }
             builder.addPropertyValue("params", definitions);
         }
 
         // Commands: every direct child that is not flow-level configuration
         List<RuleFlowCommandDefinition> commands = new ArrayList<>();
-        for (Element child : DomUtils.getChildElements(element)) {
-            if (FLOW_LEVEL_ELEMENTS.contains(child.getLocalName())) continue;
-            commands.add(parseCommand(child, parserContext));
+        for (RuliiNode child : element.children()) {
+            if (FLOW_LEVEL_ELEMENTS.contains(child.name())) continue;
+            commands.add(parseCommand(child, context));
         }
         builder.addPropertyValue("commands", commands);
 
         // Flow-level trailers
-        Element onException = DomUtils.getChildElementByTagName(element, "on-exception");
-        if (onException != null) builder.addPropertyValue("globalHandler", parseHandler(onException, parserContext));
+        RuliiNode onException = element.child("on-exception");
+        if (onException != null) builder.addPropertyValue("globalHandler", parseHandler(onException, context));
 
-        ScriptExpression finalizer = ScriptExpression.fromAttributeOrChild(element, "finalizer", parserContext);
+        ScriptExpression finalizer = ScriptExpression.fromAttributeOrChild(element, "finalizer", context);
         if (finalizer != null) builder.addPropertyValue("finalizer", finalizer);
 
-        String returningAttribute = element.getAttribute("returning");
-        Element returning = DomUtils.getChildElementByTagName(element, "returning");
+        String returningAttribute = element.attribute("returning");
+        RuliiNode returning = element.child("returning");
 
         if (StringUtils.hasText(returningAttribute) && returning != null) {
-            parserContext.getReaderContext().error("<ruleflow> declares [returning] both as an attribute"
+            context.error("<ruleflow> declares [returning] both as an attribute"
                     + " and as a child element; use one or the other.", element);
         }
 
@@ -127,113 +130,113 @@ class RuleFlowBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
         }
 
         // result-type="..." attribute, or type="..." on <returning>
-        String resultType = resultTypeName(element, returning, "ruleflow", "returning", parserContext);
+        String resultType = resultTypeName(element, returning, "ruleflow", "returning", context);
         if (resultType != null) builder.addPropertyValue("resultTypeName", resultType);
     }
 
     /** Parses a command sequence: every child element of the given container is a command. */
-    private List<RuleFlowCommandDefinition> parseCommands(Element container, ParserContext parserContext) {
+    private static List<RuleFlowCommandDefinition> parseCommands(RuliiNode container, DefinitionContext context) {
         List<RuleFlowCommandDefinition> result = new ArrayList<>();
-        for (Element child : DomUtils.getChildElements(container)) {
-            result.add(parseCommand(child, parserContext));
+        for (RuliiNode child : container.children()) {
+            result.add(parseCommand(child, context));
         }
         return result;
     }
 
-    private RuleFlowCommandDefinition parseCommand(Element element, ParserContext parserContext) {
-        return switch (element.getLocalName()) {
-            case "bind" -> parseBind(element, parserContext);
-            case "run" -> parseRun(element, parserContext);
-            case "apply" -> parseApply(element, parserContext);
-            case "execute" -> parseExecute(element, parserContext);
-            case "async-run" -> parseAsyncRun(element, parserContext);
-            case "await" -> parseAwait(element, Await.Kind.ONE, parserContext);
-            case "await-all" -> parseAwait(element, Await.Kind.ALL, parserContext);
-            case "await-any" -> parseAwait(element, Await.Kind.ANY, parserContext);
-            case "when" -> parseWhen(element, parserContext);
-            case "for-each" -> parseForEach(element, parserContext);
+    private static RuleFlowCommandDefinition parseCommand(RuliiNode element, DefinitionContext context) {
+        return switch (element.name()) {
+            case "bind" -> parseBind(element, context);
+            case "run" -> parseRun(element, context);
+            case "apply" -> parseApply(element, context);
+            case "execute" -> parseExecute(element, context);
+            case "async-run" -> parseAsyncRun(element, context);
+            case "await" -> parseAwait(element, Await.Kind.ONE, context);
+            case "await-all" -> parseAwait(element, Await.Kind.ALL, context);
+            case "await-any" -> parseAwait(element, Await.Kind.ANY, context);
+            case "when" -> parseWhen(element, context);
+            case "for-each" -> parseForEach(element, context);
             case "scope" -> new Scope(optionalAttribute(element, "name"),
-                    parseCommands(element, parserContext));
+                    parseCommands(element, context));
             case "exit" -> new Exit();
-            case "command" -> new Custom(requiredAttribute(element, "ref", parserContext),
-                    parseCommands(element, parserContext));
+            case "command" -> new Custom(requiredAttribute(element, "ref", context),
+                    parseCommands(element, context));
             default -> {
-                parserContext.getReaderContext().error("Unknown ruleflow command element <"
-                        + element.getLocalName() + ">.", element);
+                context.error("Unknown ruleflow command element <"
+                        + element.name() + ">.", element);
                 yield new Exit(); // unreachable with the fail-fast reporter
             }
         };
     }
 
-    private Bind parseBind(Element element, ParserContext parserContext) {
-        String name = requiredAttribute(element, "name", parserContext);
+    private static Bind parseBind(RuliiNode element, DefinitionContext context) {
+        String name = requiredAttribute(element, "name", context);
         String value = optionalAttribute(element, "value");
         String ref = optionalAttribute(element, "ref");
         ScriptExpression expression = ScriptExpression.tryParse(element);
 
         int sources = (value != null ? 1 : 0) + (ref != null ? 1 : 0) + (expression != null ? 1 : 0);
         if (sources != 1) {
-            parserContext.getReaderContext().error("<bind name=\"" + name + "\"> must declare exactly one of:"
+            context.error("<bind name=\"" + name + "\"> must declare exactly one of:"
                     + " a value attribute, a ref attribute, or a script expression.", element);
         }
 
         return new Bind(name, optionalAttribute(element, "scope"), value, ref, expression);
     }
 
-    private Run parseRun(Element element, ParserContext parserContext) {
-        validateSingleTarget(element, parserContext);
+    private static Run parseRun(RuliiNode element, DefinitionContext context) {
+        validateSingleTarget(element, context);
 
         return new Run(optionalAttribute(element, "bean-ref"),
                 optionalAttribute(element, "name"),
                 optionalAttribute(element, "class"),
                 optionalAttribute(element, "as"),
                 optionalAttribute(element, "scope"),
-                parseWithParams(element, parserContext),
-                parseOptionalHandler(element, parserContext));
+                parseWithParams(element, context),
+                parseOptionalHandler(element, context));
     }
 
-    private Apply parseApply(Element element, ParserContext parserContext) {
-        return new Apply(ScriptExpression.parse(element, parserContext),
+    private static Apply parseApply(RuliiNode element, DefinitionContext context) {
+        return new Apply(ScriptExpression.parse(element, context),
                 optionalAttribute(element, "as"),
                 optionalAttribute(element, "scope"),
-                parseWithParams(element, parserContext),
-                parseOptionalHandler(element, parserContext));
+                parseWithParams(element, context),
+                parseOptionalHandler(element, context));
     }
 
-    private Execute parseExecute(Element element, ParserContext parserContext) {
-        return new Execute(ScriptExpression.parse(element, parserContext),
-                parseOptionalHandler(element, parserContext));
+    private static Execute parseExecute(RuliiNode element, DefinitionContext context) {
+        return new Execute(ScriptExpression.parse(element, context),
+                parseOptionalHandler(element, context));
     }
 
-    private AsyncRun parseAsyncRun(Element element, ParserContext parserContext) {
-        validateSingleTarget(element, parserContext);
+    private static AsyncRun parseAsyncRun(RuliiNode element, DefinitionContext context) {
+        validateSingleTarget(element, context);
 
         ThenRun thenRun = null;
-        Element thenRunElement = DomUtils.getChildElementByTagName(element, "then-run");
+        RuliiNode thenRunElement = element.child("then-run");
         if (thenRunElement != null) {
-            thenRun = new ThenRun(requiredAttribute(thenRunElement, "result", parserContext),
-                    parseCommands(thenRunElement, parserContext));
+            thenRun = new ThenRun(requiredAttribute(thenRunElement, "result", context),
+                    parseCommands(thenRunElement, context));
         }
 
         return new AsyncRun(optionalAttribute(element, "bean-ref"),
                 optionalAttribute(element, "name"),
                 optionalAttribute(element, "class"),
                 optionalAttribute(element, "as"),
-                "immutable".equals(element.getAttribute("context-mode")),
+                "immutable".equals(element.attribute("context-mode")),
                 thenRun,
-                parseOptionalHandler(element, parserContext));
+                parseOptionalHandler(element, context));
     }
 
-    private Await parseAwait(Element element, Await.Kind kind, ParserContext parserContext) {
+    private static Await parseAwait(RuliiNode element, Await.Kind kind, DefinitionContext context) {
         List<String> names = kind == Await.Kind.ONE
-                ? List.of(requiredAttribute(element, "name", parserContext))
+                ? List.of(requiredAttribute(element, "name", context))
                 : Arrays.stream(StringUtils.commaDelimitedListToStringArray(
-                        requiredAttribute(element, "names", parserContext)))
+                        requiredAttribute(element, "names", context)))
                         .map(String::strip).filter(StringUtils::hasText).toList();
 
         if (names.isEmpty()) {
-            parserContext.getReaderContext().error("<" + element.getLocalName()
-                    + "> must declare at least one binding name.", element);
+            context.error(element.display()
+                    + " must declare at least one binding name.", element);
         }
 
         Long timeout = null;
@@ -249,85 +252,85 @@ class RuleFlowBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
         return new Await(kind, names, timeout, unit);
     }
 
-    private When parseWhen(Element element, ParserContext parserContext) {
-        ScriptExpression condition = ScriptExpression.fromAttributeOrChild(element, "condition", parserContext);
-        Element then = DomUtils.getChildElementByTagName(element, "then");
-        Element otherwise = DomUtils.getChildElementByTagName(element, "otherwise");
+    private static When parseWhen(RuliiNode element, DefinitionContext context) {
+        ScriptExpression condition = ScriptExpression.fromAttributeOrChild(element, "condition", context);
+        RuliiNode then = element.child("then");
+        RuliiNode otherwise = element.child("otherwise");
 
         if (condition == null || then == null) {
-            parserContext.getReaderContext().error(
+            context.error(
                     "<when> requires a condition (attribute or <condition> child) and a <then> body.", element);
         }
 
         return new When(condition,
-                parseCommands(then, parserContext),
-                otherwise != null ? parseCommands(otherwise, parserContext) : null);
+                parseCommands(then, context),
+                otherwise != null ? parseCommands(otherwise, context) : null);
     }
 
-    private ForEach parseForEach(Element element, ParserContext parserContext) {
-        ScriptExpression source = ScriptExpression.fromAttributeOrChild(element, "source", parserContext);
+    private static ForEach parseForEach(RuliiNode element, DefinitionContext context) {
+        ScriptExpression source = ScriptExpression.fromAttributeOrChild(element, "source", context);
 
         if (source == null) {
-            parserContext.getReaderContext().error(
+            context.error(
                     "<for-each> requires a source function (attribute or <source> child).", element);
         }
 
         List<RuleFlowCommandDefinition> body = new ArrayList<>();
-        for (Element child : DomUtils.getChildElements(element)) {
-            String localName = child.getLocalName();
+        for (RuliiNode child : element.children()) {
+            String localName = child.name();
             if ("source".equals(localName) || "stop-condition".equals(localName)) continue;
-            body.add(parseCommand(child, parserContext));
+            body.add(parseCommand(child, context));
         }
 
-        return new ForEach(requiredAttribute(element, "item", parserContext),
+        return new ForEach(requiredAttribute(element, "item", context),
                 source,
-                ScriptExpression.fromAttributeOrChild(element, "stop-condition", parserContext),
+                ScriptExpression.fromAttributeOrChild(element, "stop-condition", context),
                 body);
     }
 
-    private List<WithParam> parseWithParams(Element element, ParserContext parserContext) {
+    private static List<WithParam> parseWithParams(RuliiNode element, DefinitionContext context) {
         List<WithParam> result = new ArrayList<>();
-        for (Element with : DomUtils.getChildElementsByTagName(element, "with")) {
-            result.add(new WithParam(requiredAttribute(with, "name", parserContext),
-                    requiredAttribute(with, "value", parserContext)));
+        for (RuliiNode with : element.children("with")) {
+            result.add(new WithParam(requiredAttribute(with, "name", context),
+                    requiredAttribute(with, "value", context)));
         }
         return result;
     }
 
-    private Handler parseOptionalHandler(Element element, ParserContext parserContext) {
-        Element handler = DomUtils.getChildElementByTagName(element, "on-exception");
-        return handler != null ? parseHandler(handler, parserContext) : null;
+    private static Handler parseOptionalHandler(RuliiNode element, DefinitionContext context) {
+        RuliiNode handler = element.child("on-exception");
+        return handler != null ? parseHandler(handler, context) : null;
     }
 
-    private Handler parseHandler(Element element, ParserContext parserContext) {
+    private static Handler parseHandler(RuliiNode element, DefinitionContext context) {
         String exceptionClass = optionalAttribute(element, "exception");
         return new Handler(exceptionClass != null ? exceptionClass : "java.lang.Exception",
-                parseCommands(element, parserContext));
+                parseCommands(element, context));
     }
 
-    private void validateSingleTarget(Element element, ParserContext parserContext) {
-        int targets = (StringUtils.hasText(element.getAttribute("bean-ref")) ? 1 : 0)
-                + (StringUtils.hasText(element.getAttribute("name")) ? 1 : 0)
-                + (StringUtils.hasText(element.getAttribute("class")) ? 1 : 0);
+    private static void validateSingleTarget(RuliiNode element, DefinitionContext context) {
+        int targets = (StringUtils.hasText(element.attribute("bean-ref")) ? 1 : 0)
+                + (StringUtils.hasText(element.attribute("name")) ? 1 : 0)
+                + (StringUtils.hasText(element.attribute("class")) ? 1 : 0);
 
         if (targets != 1) {
-            parserContext.getReaderContext().error("<" + element.getLocalName()
-                    + "> must declare exactly one target: bean-ref (Spring bean), name (registry lookup),"
+            context.error(element.display()
+                    + " must declare exactly one target: bean-ref (Spring bean), name (registry lookup),"
                     + " or class (registry lookup by rule class).", element);
         }
     }
 
-    private String requiredAttribute(Element element, String name, ParserContext parserContext) {
-        String value = element.getAttribute(name);
+    private static String requiredAttribute(RuliiNode element, String name, DefinitionContext context) {
+        String value = element.attribute(name);
         if (!StringUtils.hasText(value)) {
-            parserContext.getReaderContext().error("<" + element.getLocalName()
-                    + "> requires a non-empty [" + name + "] attribute.", element);
+            context.error(element.display()
+                    + " requires a non-empty [" + name + "] attribute.", element);
         }
         return value;
     }
 
-    private String optionalAttribute(Element element, String name) {
-        String value = element.getAttribute(name);
+    private static String optionalAttribute(RuliiNode element, String name) {
+        String value = element.attribute(name);
         return StringUtils.hasText(value) ? value : null;
     }
 }

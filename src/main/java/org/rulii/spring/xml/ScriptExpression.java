@@ -21,11 +21,8 @@ import org.rulii.model.action.Action;
 import org.rulii.model.condition.Condition;
 import org.rulii.model.function.Function;
 import org.rulii.script.Script;
-import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.Assert;
 import org.springframework.util.StringUtils;
-import org.springframework.util.xml.DomUtils;
-import org.w3c.dom.Element;
 
 /**
  * Holds a parsed script expression together with its optional language override, name, and
@@ -104,16 +101,16 @@ public class ScriptExpression {
      * Builds a {@link ScriptExpression} from an expression-bearing element, reporting a
      * parse error (with the XML source location) when the element carries no expression.
      *
-     * @param element       the condition/action/function element
-     * @param parserContext the parser context used for error reporting
+     * @param element the condition/action/function element
+     * @param context the definition context used for error reporting
      * @return the parsed expression; never null on the fail-fast error reporter
      */
-    static ScriptExpression parse(Element element, ParserContext parserContext) {
+    static ScriptExpression parse(RuliiNode element, DefinitionContext context) {
         ScriptExpression result = tryParse(element);
 
         if (result == null) {
-            parserContext.getReaderContext().error("<" + element.getLocalName()
-                    + "> must provide a script expression (expr attribute or element body).", element);
+            context.error(element.display()
+                    + " must provide a script expression (expr attribute or element body).", element);
         }
 
         return result;
@@ -127,23 +124,23 @@ public class ScriptExpression {
      * always uses the file's default scripting language — a per-expression
      * {@code language} override requires the element form.
      *
-     * @param parent        the element carrying the condition
-     * @param name          the attribute/child-element name (e.g. {@code given})
-     * @param parserContext the parser context used for error reporting
+     * @param parent  the element carrying the condition
+     * @param name    the attribute/child-element name (e.g. {@code given})
+     * @param context the definition context used for error reporting
      * @return the parsed expression, or {@code null} when neither form is declared
      */
-    static ScriptExpression fromAttributeOrChild(Element parent, String name, ParserContext parserContext) {
-        String attribute = parent.getAttribute(name);
-        Element child = DomUtils.getChildElementByTagName(parent, name);
+    static ScriptExpression fromAttributeOrChild(RuliiNode parent, String name, DefinitionContext context) {
+        String attribute = parent.attribute(name);
+        RuliiNode child = parent.child(name);
 
         if (StringUtils.hasText(attribute) && child != null) {
-            parserContext.getReaderContext().error("<" + parent.getLocalName() + "> declares [" + name
+            context.error(parent.display() + " declares [" + name
                     + "] both as an attribute and as a child element; use one or the other.", parent);
         }
 
         if (StringUtils.hasText(attribute)) return new ScriptExpression(null, attribute);
 
-        return child != null ? parse(child, parserContext) : null;
+        return child != null ? parse(child, context) : null;
     }
 
     /**
@@ -155,16 +152,16 @@ public class ScriptExpression {
      * @param element the element to read the expression from
      * @return the parsed expression, or {@code null} if none is present
      */
-    static ScriptExpression tryParse(Element element) {
-        String expr = element.getAttribute("expr");
+    static ScriptExpression tryParse(RuliiNode element) {
+        String expr = element.attribute("expr");
 
         if (!StringUtils.hasText(expr)) {
-            expr = DomUtils.getTextValue(element).strip();
+            expr = element.text().strip();
         }
 
         if (!StringUtils.hasText(expr)) return null;
 
-        String language = element.getAttribute("language");
+        String language = element.attribute("language");
         return new ScriptExpression(StringUtils.hasText(language) ? language : null, expr);
     }
 

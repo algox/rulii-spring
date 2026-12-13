@@ -43,37 +43,28 @@ abstract class AbstractRuliiBeanDefinitionParser extends AbstractSingleBeanDefin
         // Spring's own <bean> parser, so record it here - the one hook that sees the finished
         // definition before it is registered.
         definition.setResource(parserContext.getReaderContext().getResource());
-        return resolveBeanName(element.getAttribute("name"), definition, parserContext);
+        return resolveBeanName(element.getAttribute("name"), definition, DefinitionContext.of(parserContext));
     }
 
     /**
-     * Records where an inline bean definition came from, as top-level ones get it: the
-     * defining resource, and the element's {@link XmlSource} when the reader's source
-     * extractor provides one (see {@link XmlSourceExtractor}).
-     *
-     * @param def           the definition being registered
-     * @param element       the element that declared it
-     * @param parserContext the parser context
-     */
-    /**
      * The result type declared on a ruleset or ruleflow: the {@code result-type} attribute on the parent, or
      * the {@code type} attribute on its result function element ({@code <result-extractor>}, {@code <returning>}).
-     * Declaring both is reported as a parse error with the XML source location.
+     * Declaring both is reported as a parse error with the source location.
      *
      * @param parent         the ruleset or ruleflow element.
      * @param resultFunction the result function child element; may be null.
      * @param parentName     the parent's element name, for the error.
      * @param functionName   the result function's element name, for the error.
-     * @param parserContext  the parser context used for error reporting.
+     * @param context        the definition context used for error reporting.
      * @return the fully-qualified class name, or null when neither form is declared.
      */
-    static String resultTypeName(Element parent, Element resultFunction, String parentName, String functionName,
-                                 ParserContext parserContext) {
-        String onParent = parent.getAttribute("result-type");
-        String onFunction = resultFunction != null ? resultFunction.getAttribute("type") : null;
+    static String resultTypeName(RuliiNode parent, RuliiNode resultFunction, String parentName, String functionName,
+                                 DefinitionContext context) {
+        String onParent = parent.attribute("result-type");
+        String onFunction = resultFunction != null ? resultFunction.attribute("type") : null;
 
         if (StringUtils.hasText(onParent) && StringUtils.hasText(onFunction)) {
-            parserContext.getReaderContext().error("<" + parentName + "> declares the result type both as [result-type]"
+            context.error("<" + parentName + "> declares the result type both as [result-type]"
                     + " and as [type] on <" + functionName + ">; use one or the other.", parent);
         }
 
@@ -83,20 +74,15 @@ abstract class AbstractRuliiBeanDefinitionParser extends AbstractSingleBeanDefin
         return null;
     }
 
-    static void stampSource(AbstractBeanDefinition def, Element element, ParserContext parserContext) {
-        def.setResource(parserContext.getReaderContext().getResource());
-        def.setSource(parserContext.extractSource(element));
-    }
-
     /**
      * Returns the given name when non-blank, otherwise generates a unique bean name.
      *
-     * @param name          the declared name; may be null or blank
-     * @param definition    the bean definition being named
-     * @param parserContext the parser context used for name generation
+     * @param name       the declared name; may be null or blank
+     * @param definition the bean definition being named
+     * @param context    the definition context used for name generation
      * @return the resolved bean name
      */
-    static String resolveBeanName(String name, AbstractBeanDefinition definition, ParserContext parserContext) {
-        return StringUtils.hasText(name) ? name : parserContext.getReaderContext().generateBeanName(definition);
+    static String resolveBeanName(String name, AbstractBeanDefinition definition, DefinitionContext context) {
+        return StringUtils.hasText(name) ? name : context.generateBeanName(definition);
     }
 }

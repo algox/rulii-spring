@@ -21,7 +21,6 @@ import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.ManagedMap;
 import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.StringUtils;
-import org.springframework.util.xml.DomUtils;
 import org.w3c.dom.Element;
 
 import java.util.List;
@@ -64,7 +63,7 @@ class PredefinedValidationRuleBeanDefinitionParser extends AbstractRuliiBeanDefi
 
     @Override
     protected void doParse(Element element, ParserContext parserContext, BeanDefinitionBuilder builder) {
-        populate(element, builder, parserContext);
+        populate(new DomNode(element), builder, DefinitionContext.of(parserContext));
     }
 
     /**
@@ -73,22 +72,22 @@ class PredefinedValidationRuleBeanDefinitionParser extends AbstractRuliiBeanDefi
      * {@link RuleSetBeanDefinitionParser} when processing inline predefined rules inside
      * a {@code <rulii:rules>} block.
      *
-     * @param element       the predefined rule element (e.g. {@code <rulii:notNull>})
-     * @param builder       the builder to populate
-     * @param parserContext the parser context used for error reporting
+     * @param element the predefined rule element (e.g. {@code <rulii:notNull>})
+     * @param builder the builder to populate
+     * @param context the definition context used for error reporting
      */
-    static void populate(Element element, BeanDefinitionBuilder builder, ParserContext parserContext) {
-        String type = element.getLocalName();
+    static void populate(RuliiNode element, BeanDefinitionBuilder builder, DefinitionContext context) {
+        String type = element.name();
 
         builder.addPropertyValue("type", type);
-        builder.addPropertyValue("name", element.getAttribute("name"));
+        builder.addPropertyValue("name", element.attribute("name"));
         builder.addPropertyValue("defaultLanguage", RuliiNamespaceHandler.getDefaultLanguage(element));
-        builder.addPropertyValue("valueSource", ValueSource.parse(element, parserContext));
+        builder.addPropertyValue("valueSource", ValueSource.parse(element, context));
 
-        String description = element.getAttribute("description");
-        String errorCode = element.getAttribute("errorCode");
-        String severity = element.getAttribute("severity");
-        String errorMessage = element.getAttribute("errorMessage");
+        String description = element.attribute("description");
+        String errorCode = element.attribute("errorCode");
+        String severity = element.attribute("severity");
+        String errorMessage = element.attribute("errorMessage");
 
         if (StringUtils.hasText(description)) builder.addPropertyValue("description", description);
         builder.addPropertyValue("category", RuliiNamespaceHandler.getCategory(element));
@@ -105,41 +104,41 @@ class PredefinedValidationRuleBeanDefinitionParser extends AbstractRuliiBeanDefi
      * Collects the optional settings declared on the element. Only attributes that are present are
      * copied, so a setting left out keeps the default of the validator's builder.
      */
-    private static Map<String, String> parseOptions(String type, Element element) {
+    private static Map<String, String> parseOptions(String type, RuliiNode element) {
         Map<String, String> result = new ManagedMap<>();
 
         for (String option : PredefinedValidationRuleFactoryBean.COMMON_OPTIONS) {
-            if (element.hasAttribute(option)) result.put(option, element.getAttribute(option));
+            if (element.hasAttribute(option)) result.put(option, element.attribute(option));
         }
 
         for (String option : PredefinedValidationRuleFactoryBean.OPTIONS.getOrDefault(type, List.of())) {
-            if (element.hasAttribute(option)) result.put(option, element.getAttribute(option));
+            if (element.hasAttribute(option)) result.put(option, element.attribute(option));
         }
 
         return result;
     }
 
-    private static void parseTypeSpecificAttributes(String type, Element element, BeanDefinitionBuilder builder) {
+    private static void parseTypeSpecificAttributes(String type, RuliiNode element, BeanDefinitionBuilder builder) {
         switch (type) {
             case "min", "decimalMin", "durationMin" ->
-                builder.addPropertyValue("min", element.getAttribute("min"));
+                builder.addPropertyValue("min", element.attribute("min"));
             case "max", "decimalMax", "durationMax" ->
-                builder.addPropertyValue("max", element.getAttribute("max"));
+                builder.addPropertyValue("max", element.attribute("max"));
             case "size", "codePointLength" -> {
-                builder.addPropertyValue("min", element.getAttribute("min"));
-                builder.addPropertyValue("max", element.getAttribute("max"));
+                builder.addPropertyValue("min", element.attribute("min"));
+                builder.addPropertyValue("max", element.attribute("max"));
             }
             case "digits" -> {
-                builder.addPropertyValue("maxIntegerDigits", element.getAttribute("maxIntegerDigits"));
-                builder.addPropertyValue("maxFractionDigits", element.getAttribute("maxFractionDigits"));
+                builder.addPropertyValue("maxIntegerDigits", element.attribute("maxIntegerDigits"));
+                builder.addPropertyValue("maxFractionDigits", element.attribute("maxFractionDigits"));
             }
             case "pattern" -> {
-                builder.addPropertyValue("pattern", element.getAttribute("pattern"));
+                builder.addPropertyValue("pattern", element.attribute("pattern"));
                 builder.addPropertyValue("caseSensitive",
-                        RuliiNamespaceHandler.parseBooleanAttribute(element.getAttribute("caseSensitive"), true));
+                        RuliiNamespaceHandler.parseBooleanAttribute(element.attribute("caseSensitive"), true));
             }
             case "assertEquals", "assertNotEquals" ->
-                builder.addPropertyValue("value", element.getAttribute("value"));
+                builder.addPropertyValue("value", element.attribute("value"));
             case "startsWith" ->
                 builder.addPropertyValue("items", parseChildTextContent(element, "prefix"));
             case "endsWith" ->
@@ -149,10 +148,10 @@ class PredefinedValidationRuleBeanDefinitionParser extends AbstractRuliiBeanDefi
         }
     }
 
-    private static List<String> parseChildTextContent(Element parent, String childTagName) {
-        return DomUtils.getChildElementsByTagName(parent, childTagName)
+    private static List<String> parseChildTextContent(RuliiNode parent, String childTagName) {
+        return parent.children(childTagName)
                 .stream()
-                .map(e -> e.getTextContent().strip())
+                .map(e -> e.textContent().strip())
                 .toList();
     }
 }

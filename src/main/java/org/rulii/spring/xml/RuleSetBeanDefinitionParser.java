@@ -24,7 +24,6 @@ import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.ManagedList;
 import org.springframework.beans.factory.xml.ParserContext;
 import org.springframework.util.StringUtils;
-import org.springframework.util.xml.DomUtils;
 import org.w3c.dom.Element;
 
 import java.util.ArrayList;
@@ -66,92 +65,96 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
 
     @Override
     protected void doParse(Element element, ParserContext parserContext, BeanDefinitionBuilder builder) {
+        populate(new DomNode(element), builder, DefinitionContext.of(parserContext));
+    }
 
-        builder.addPropertyValue("name", element.getAttribute("name"));
-        builder.addPropertyValue("description", element.getAttribute("description"));
+    static void populate(RuliiNode element, BeanDefinitionBuilder builder, DefinitionContext context) {
+
+        builder.addPropertyValue("name", element.attribute("name"));
+        builder.addPropertyValue("description", element.attribute("description"));
         builder.addPropertyValue("category", RuliiNamespaceHandler.getCategory(element));
         builder.addPropertyValue("tags", RuliiNamespaceHandler.getTags(element));
         builder.addPropertyValue("defaultLanguage", RuliiNamespaceHandler.getDefaultLanguage(element));
         builder.addPropertyValue("validating",
-                RuliiNamespaceHandler.parseBooleanAttribute(element.getAttribute("validating"), false));
+                RuliiNamespaceHandler.parseBooleanAttribute(element.attribute("validating"), false));
 
         // <param> elements
-        List<Element> params = DomUtils.getChildElementsByTagName(element, "param");
+        List<RuliiNode> params = element.children("param");
 
         if (!params.isEmpty()) {
             List<RuleSetFactoryBean.InputParameterDefinition> inputParameterDefinitions = new ArrayList<>();
 
-            for (Element param : params) {
-                inputParameterDefinitions.add(parseParam(param, parserContext));
+            for (RuliiNode param : params) {
+                inputParameterDefinitions.add(parseParam(param, context));
             }
 
             builder.addPropertyValue("params", inputParameterDefinitions);
         }
 
         // <pre-condition> child or pre-condition="..." attribute
-        ScriptExpression preCondition = ScriptExpression.fromAttributeOrChild(element, "pre-condition", parserContext);
+        ScriptExpression preCondition = ScriptExpression.fromAttributeOrChild(element, "pre-condition", context);
         if (preCondition != null) builder.addPropertyValue("preCondition", preCondition);
 
         // <initializer> child or initializer="..." attribute
-        ScriptExpression initializer = ScriptExpression.fromAttributeOrChild(element, "initializer", parserContext);
+        ScriptExpression initializer = ScriptExpression.fromAttributeOrChild(element, "initializer", context);
         if (initializer != null) builder.addPropertyValue("initializer", initializer);
 
         // <rules>
-        Element rules = DomUtils.getChildElementByTagName(element, "rules");
+        RuliiNode rules = element.child("rules");
         if (rules != null) {
-            ManagedList<RuntimeBeanReference> ruleRefs = parseRules(rules, parserContext);
+            ManagedList<RuntimeBeanReference> ruleRefs = parseRules(rules, context);
             builder.addPropertyValue("rules", ruleRefs);
         }
 
         // <stop-condition> child or stop-condition="..." attribute
-        ScriptExpression stopCondition = ScriptExpression.fromAttributeOrChild(element, "stop-condition", parserContext);
+        ScriptExpression stopCondition = ScriptExpression.fromAttributeOrChild(element, "stop-condition", context);
         if (stopCondition != null) {
             builder.addPropertyValue("stopCondition", stopCondition);
         }
 
         // <finalizer> child or finalizer="..." attribute
-        ScriptExpression finalizer = ScriptExpression.fromAttributeOrChild(element, "finalizer", parserContext);
+        ScriptExpression finalizer = ScriptExpression.fromAttributeOrChild(element, "finalizer", context);
         if (finalizer != null) {
             builder.addPropertyValue("finalizer", finalizer);
         }
 
         // <result-extractor>
-        Element resultExtractor = DomUtils.getChildElementByTagName(element, "result-extractor");
+        RuliiNode resultExtractor = element.child("result-extractor");
         if (resultExtractor != null) {
-            builder.addPropertyValue("resultExtractor", ScriptExpression.parse(resultExtractor, parserContext));
+            builder.addPropertyValue("resultExtractor", ScriptExpression.parse(resultExtractor, context));
         }
 
         // result-type="..." attribute, or type="..." on <result-extractor>
-        String resultType = resultTypeName(element, resultExtractor, "ruleset", "result-extractor", parserContext);
+        String resultType = resultTypeName(element, resultExtractor, "ruleset", "result-extractor", context);
         if (resultType != null) builder.addPropertyValue("resultTypeName", resultType);
 
         // <error-handler>
-        Element errorHandler = DomUtils.getChildElementByTagName(element, "error-handler");
+        RuliiNode errorHandler = element.child("error-handler");
         if (errorHandler != null) {
-            builder.addPropertyValue("errorHandler", ScriptExpression.parse(errorHandler, parserContext));
+            builder.addPropertyValue("errorHandler", ScriptExpression.parse(errorHandler, context));
         }
     }
 
     /** Parses all child entries of a {@code <rules>} element into bean references. */
-    private ManagedList<RuntimeBeanReference> parseRules(Element rulesEl, ParserContext parserContext) {
+    private static ManagedList<RuntimeBeanReference> parseRules(RuliiNode rulesEl, DefinitionContext context) {
 
         ManagedList<RuntimeBeanReference> refs = new ManagedList<>();
 
-        for (Element child : DomUtils.getChildElements(rulesEl)) {
-            String localName = child.getLocalName();
+        for (RuliiNode child : rulesEl.children()) {
+            String localName = child.name();
 
             if ("rule".equals(localName)) {
-                refs.add(registerInlineRule(child, parserContext));
+                refs.add(registerInlineRule(child, context));
             } else if ("validationRule".equals(localName)) {
-                refs.add(registerInlineValidationRule(child, parserContext));
+                refs.add(registerInlineValidationRule(child, context));
             } else if ("bean-ref".equals(localName)) {
-                refs.add(new RuntimeBeanReference(child.getAttribute("name")));
+                refs.add(new RuntimeBeanReference(child.attribute("name")));
             } else if ("class-ref".equals(localName)) {
-                refs.add(registerClassRef(child, parserContext));
+                refs.add(registerClassRef(child, context));
             } else {
                 // Any other element is treated as an inline predefined validation rule
                 // (notNull, min, pattern, in, etc.) — delegate to the shared populate helper.
-                refs.add(registerInlinePredefinedValidationRule(child, parserContext));
+                refs.add(registerInlinePredefinedValidationRule(child, context));
             }
         }
         return refs;
@@ -162,10 +165,10 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * {@code <rulii:min>}), registers a {@link PredefinedValidationRuleFactoryBean} sibling
      * bean definition, and returns a {@link RuntimeBeanReference} to it.
      */
-    private RuntimeBeanReference registerInlinePredefinedValidationRule(Element el, ParserContext parserContext) {
+    private static RuntimeBeanReference registerInlinePredefinedValidationRule(RuliiNode el, DefinitionContext context) {
         BeanDefinitionBuilder rb = BeanDefinitionBuilder.genericBeanDefinition(PredefinedValidationRuleFactoryBean.class);
-        PredefinedValidationRuleBeanDefinitionParser.populate(el, rb, parserContext);
-        return registerAndRef(rb.getBeanDefinition(), el.getAttribute("name"), el, parserContext);
+        PredefinedValidationRuleBeanDefinitionParser.populate(el, rb, context);
+        return registerAndRef(rb.getBeanDefinition(), el.attribute("name"), el, context);
     }
 
     /**
@@ -173,10 +176,10 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * {@link RuleBeanDefinitionParser#populate populate} helper, registers it as a sibling
      * bean definition, and returns a {@link RuntimeBeanReference} to it.
      */
-    private RuntimeBeanReference registerInlineRule(Element rule, ParserContext parserContext) {
+    private static RuntimeBeanReference registerInlineRule(RuliiNode rule, DefinitionContext context) {
         BeanDefinitionBuilder rb = BeanDefinitionBuilder.genericBeanDefinition(RuleFactoryBean.class);
-        RuleBeanDefinitionParser.populate(rule, rb, parserContext);
-        return registerAndRef(rb.getBeanDefinition(), rule.getAttribute("name"), rule, parserContext);
+        RuleBeanDefinitionParser.populate(rule, rb, context);
+        return registerAndRef(rb.getBeanDefinition(), rule.attribute("name"), rule, context);
     }
 
     /**
@@ -184,10 +187,10 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * {@link ValidationRuleBeanDefinitionParser#populate populate} helper, registers it,
      * and returns a reference.
      */
-    private RuntimeBeanReference registerInlineValidationRule(Element el, ParserContext parserContext) {
+    private static RuntimeBeanReference registerInlineValidationRule(RuliiNode el, DefinitionContext context) {
         BeanDefinitionBuilder rb = BeanDefinitionBuilder.genericBeanDefinition(ValidationRuleFactoryBean.class);
-        ValidationRuleBeanDefinitionParser.populate(el, rb, parserContext);
-        return registerAndRef(rb.getBeanDefinition(), el.getAttribute("name"), el, parserContext);
+        ValidationRuleBeanDefinitionParser.populate(el, rb, context);
+        return registerAndRef(rb.getBeanDefinition(), el.attribute("name"), el, context);
     }
 
     /**
@@ -200,15 +203,15 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * The class name is stored on the bean definition and resolved lazily by the container's
      * bean class loader, like any other bean class.
      */
-    private RuntimeBeanReference registerClassRef(Element el, ParserContext parserContext) {
+    private static RuntimeBeanReference registerClassRef(RuliiNode el, DefinitionContext context) {
 
         // 1. Build a bean definition for the rule class itself.
-        BeanDefinitionBuilder instanceBuilder = BeanDefinitionBuilder.genericBeanDefinition(el.getAttribute("class"));
+        BeanDefinitionBuilder instanceBuilder = BeanDefinitionBuilder.genericBeanDefinition(el.attribute("class"));
 
-        for (Element arg : DomUtils.getChildElementsByTagName(el, "arg")) {
-            String ref   = arg.getAttribute("ref");
-            String value = arg.getAttribute("value");
-            String type  = arg.getAttribute("type");
+        for (RuliiNode arg : el.children("arg")) {
+            String ref   = arg.attribute("ref");
+            String value = arg.attribute("value");
+            String type  = arg.attribute("type");
             if (StringUtils.hasText(ref)) {
                 instanceBuilder.addConstructorArgReference(ref);
             } else {
@@ -217,11 +220,11 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
             }
         }
 
-        for (Element prop : DomUtils.getChildElementsByTagName(el, "property")) {
-            String name  = prop.getAttribute("name");
-            String ref   = prop.getAttribute("ref");
-            String value = prop.getAttribute("value");
-            String type  = prop.getAttribute("type");
+        for (RuliiNode prop : el.children("property")) {
+            String name  = prop.attribute("name");
+            String ref   = prop.attribute("ref");
+            String value = prop.attribute("value");
+            String type  = prop.attribute("type");
             if (StringUtils.hasText(ref)) {
                 instanceBuilder.addPropertyReference(name, ref);
             } else {
@@ -230,16 +233,15 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
             }
         }
 
-        stampSource(instanceBuilder.getRawBeanDefinition(), el, parserContext);
-        String instanceBeanName = parserContext.getReaderContext()
-                .generateBeanName(instanceBuilder.getBeanDefinition());
-        parserContext.getRegistry().registerBeanDefinition(instanceBeanName, instanceBuilder.getBeanDefinition());
+        context.stampSource(instanceBuilder.getRawBeanDefinition(), el);
+        String instanceBeanName = context.generateBeanName(instanceBuilder.getBeanDefinition());
+        context.registry().registerBeanDefinition(instanceBeanName, instanceBuilder.getBeanDefinition());
 
         // 2. Wrap the instance in a RuleFromInstanceFactoryBean.
         BeanDefinitionBuilder wrapperBuilder =
                 BeanDefinitionBuilder.genericBeanDefinition(RuleFromInstanceFactoryBean.class);
         wrapperBuilder.addPropertyReference("ruleInstance", instanceBeanName);
-        return registerAndRef(wrapperBuilder.getBeanDefinition(), null, el, parserContext);
+        return registerAndRef(wrapperBuilder.getBeanDefinition(), null, el, context);
     }
 
     /**
@@ -250,16 +252,16 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * source XML location) rather than silently reusing the existing bean — sharing a rule
      * across rulesets is done with {@code <bean-ref>}, never by name collision.
      */
-    private RuntimeBeanReference registerAndRef(AbstractBeanDefinition def, String name, Element source, ParserContext parserContext) {
-        stampSource(def, source, parserContext);
-        String beanName = resolveBeanName(name, def, parserContext);
+    private static RuntimeBeanReference registerAndRef(AbstractBeanDefinition def, String name, RuliiNode source, DefinitionContext context) {
+        context.stampSource(def, source);
+        String beanName = resolveBeanName(name, def, context);
 
-        if (parserContext.getRegistry().containsBeanDefinition(beanName)) {
-            parserContext.getReaderContext().error("Duplicate rule bean name [" + beanName
+        if (context.registry().containsBeanDefinition(beanName)) {
+            context.error("Duplicate rule bean name [" + beanName
                     + "]: a bean definition with this name already exists."
                     + " Use a unique name, or reference the existing rule with <bean-ref name=\"" + beanName + "\"/>.", source);
         } else {
-            parserContext.getRegistry().registerBeanDefinition(beanName, def);
+            context.registry().registerBeanDefinition(beanName, def);
         }
 
         return new RuntimeBeanReference(beanName);
@@ -269,16 +271,16 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
      * Parses a {@code <param>} element into a {@link RuleSetFactoryBean.InputParameterDefinition}.
      * Shared with {@link RuleFlowBeanDefinitionParser}, which uses the identical param grammar.
      */
-    static RuleSetFactoryBean.InputParameterDefinition parseParam(Element el, ParserContext parserContext) {
-        String paramName = el.getAttribute("name");
-        String type = el.getAttribute("type");
-        boolean required = RuliiNamespaceHandler.parseBooleanAttribute(el.getAttribute("required"), true);
+    static RuleSetFactoryBean.InputParameterDefinition parseParam(RuliiNode el, DefinitionContext context) {
+        String paramName = el.attribute("name");
+        String type = el.attribute("type");
+        boolean required = RuliiNamespaceHandler.parseBooleanAttribute(el.attribute("required"), true);
 
-        String description = el.getAttribute("description");
+        String description = el.attribute("description");
 
         ScriptExpression defaultValueExpr = null;
-        Element defaultValue = DomUtils.getChildElementByTagName(el, "default-value");
-        if (defaultValue != null) defaultValueExpr = ScriptExpression.parse(defaultValue, parserContext);
+        RuliiNode defaultValue = el.child("default-value");
+        if (defaultValue != null) defaultValueExpr = ScriptExpression.parse(defaultValue, context);
 
         return new RuleSetFactoryBean.InputParameterDefinition(paramName, type, required, defaultValueExpr,
                 StringUtils.hasText(description) ? description : null);
