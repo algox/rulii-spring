@@ -1,20 +1,22 @@
 ---
 name: write-test
-description: Guide for writing JUnit 5 tests in the rulii-spring project — Spring Boot test setup, @RuleScan wiring, PASS/FAIL/SKIP patterns, ValidationRule patterns, and missing-binding patterns
+description: Guide for writing JUnit 6 tests in the rulii-spring project — Spring Boot test setup, @RuleScan wiring, PASS/FAIL/SKIP patterns, ValidationRule patterns, and missing-binding patterns
 user-invocable: true
 ---
 
 # Writing Tests in rulii-spring
 
-Use this guide when writing JUnit 5 tests for Spring-integrated rules, RuleSets, registry, converters, or other rulii-spring components.
+Use this guide when writing JUnit 6 tests for Spring-integrated rules, RuleSets, registry, converters, or other rulii-spring components.
 
 Tests live in `src/test/java/org/rulii/spring/test/`.
+
+Every test source file starts with the Apache 2.0 license block. Copy it from any existing file.
 
 ---
 
 ## 1. Spring Boot test class structure
 
-Most tests in this project use `@SpringBootTest` with a `TestApplication` entry point:
+Tests that need the auto-configured context use `@SpringBootTest(classes = TestApplication.class)`:
 
 ```java
 package org.rulii.spring.test;
@@ -32,7 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
+@SpringBootTest(classes = TestApplication.class)
 public class MyRuleSetTest {
 
     @Autowired
@@ -47,15 +49,24 @@ public class MyRuleSetTest {
         Bindings bindings = Bindings.builder().standard();
         bindings.bind("username", String.class, "alice");
         bindings.bind("age", Integer.class, 25);
-        bindings.bind("violations", RuleViolations.class, new RuleViolations());
+        bindings.bind("ruleViolations", RuleViolations.class, new RuleViolations());
 
         RuleContext ctx = RuleContext.builder().build(bindings);
         myRuleSet.run(ctx);
 
-        RuleViolations violations = bindings.getValue("violations", RuleViolations.class);
+        RuleViolations violations = bindings.getValue("ruleViolations", RuleViolations.class);
         Assertions.assertTrue(violations.isEmpty());
     }
 }
+```
+
+`RuleContext.builder().build(bindings)`, `run(bindings)` and `run(a -> 1)` use rulii's standard services. A test of Spring message codes, registry lookups or listener beans builds the context from the auto-configured options:
+
+```java
+@Autowired
+private RuleContextOptions ruleContextOptions;   // org.rulii.context.RuleContextOptions
+
+RuleContext ctx = RuleContext.builder().with(ruleContextOptions).bindings(bindings).build();
 ```
 
 ---
@@ -78,7 +89,7 @@ public class TestApplication {
 
 ## 3. TestConfig — wiring rules and rulesets for tests
 
-Use a `@TestConfiguration` (or a regular `@Configuration` under the test package) to define the `@RuleScan` and any test `RuleSet` beans:
+Use a regular `@Configuration` under the test package (picked up by `TestApplication`'s component scan), or a `@TestConfiguration` that the test brings in with `@Import`, to define the `@RuleScan` and any test `RuleSet` beans:
 
 ```java
 package org.rulii.spring.test.config;
@@ -86,11 +97,12 @@ package org.rulii.spring.test.config;
 import org.rulii.registry.RuleRegistry;
 import org.rulii.ruleset.RuleSet;
 import org.rulii.spring.annotation.RuleScan;
+import org.rulii.spring.test.rules.setb.ConsistentDateRule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@RuleScan(scanBasePackages = "org.rulii.spring.test.rules.seta")
+@RuleScan(scanBasePackages = "org.rulii.spring.test.rules.setb")
 public class TestConfig {
 
     @Bean
@@ -106,18 +118,20 @@ public class TestConfig {
 
 ---
 
-## 4. JUnit 5.12.1 — Known Ambiguity Issues
+## 4. JUnit 6: Known Ambiguity Issues
 
 These cause **compile errors**, not runtime errors. Fix them as shown.
 
-### 4a. `assertEquals` with int literal + Object + message
+### 4a. `assertEquals` with int literal + a value of inferred type
 
 ```java
-// AMBIGUOUS — new overloads assertEquals(float, Float, String) / (double, Double, String)
-assertEquals(5, someObject, "message");
+// AMBIGUOUS: Bindings.getValue(String) returns T, so assertEquals(float, Float, String)
+// and assertEquals(double, Double, String) both match
+assertEquals(5, bindings.getValue("count"), "message");
 
-// FIX — cast to Number and extract int
-Assertions.assertEquals(5, ((Number) someObject).intValue(), "message");
+// FIX: name the type, or cast to Number and extract the int
+Assertions.assertEquals(5, bindings.getValue("count", Integer.class), "message");
+Assertions.assertEquals(5, ((Number) bindings.getValue("count")).intValue(), "message");
 ```
 
 ### 4b. `assertDoesNotThrow` with method reference returning `Void`
@@ -219,28 +233,27 @@ Assertions.assertEquals("email.errorCode", ex.getViolations().getViolation(0).ge
 
 ## 8. Testing Spring message resolution (`@Value`)
 
-Place the property in `src/test/resources/application.properties`:
+The property is in `src/test/resources/rules.properties`, which `TestConfig` loads with `@PropertySource`:
 
 ```properties
-errorCode.100=Date range is invalid.
+errorCode.100=fromDate should be before toDate.
 ```
 
 Then assert the resolved message appears in the violation:
 
 ```java
 RuleViolations violations = bindings.getValue("ruleViolations", RuleViolations.class);
-Assertions.assertEquals("Date range is invalid.", violations.getViolation(0).getMessage());
+Assertions.assertEquals("fromDate should be before toDate.", violations.getViolation(0).getErrorMessage());
 ```
 
 ---
 
 ## 9. Testing XML-declared rules
 
-Load an XML context file directly in the test and retrieve the rule bean:
+Load the XML file as the test's context with `@SpringJUnitConfig` and retrieve the rule bean:
 
 ```java
-@SpringBootTest
-@ImportResource("classpath:rules/my-rules.xml")
+@SpringJUnitConfig(locations = "classpath:rules/my-rules.xml")
 public class MyXmlRuleTest {
 
     @Autowired
@@ -252,6 +265,23 @@ public class MyXmlRuleTest {
         var result = ageCheckRule.run(age -> 21);
         Assertions.assertEquals(RuleExecutionStatus.PASS, result.status());
     }
+}
+```
+
+`@ImportResource` on a `@SpringBootTest` class is not processed. If the test also needs the Spring Boot context, use plain `@SpringBootTest` and put the import on a nested class. With `classes = ...` the nested class is not picked up:
+
+```java
+@SpringBootTest
+public class MyXmlRuleTest {
+
+    @TestConfiguration
+    @ImportResource("classpath:rules/my-rules.xml")
+    static class XmlRules {
+    }
+
+    @Autowired
+    @Qualifier("AgeCheckRule")
+    private Rule ageCheckRule;
 }
 ```
 
@@ -268,10 +298,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 // Core builders
 import org.rulii.bind.Bindings;
 import org.rulii.context.RuleContext;
+import org.rulii.context.RuleContextOptions;
 import org.rulii.rule.Rule;
 import org.rulii.rule.RuleExecutionStatus;
 import org.rulii.ruleset.RuleSet;

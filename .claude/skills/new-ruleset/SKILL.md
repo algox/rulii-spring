@@ -34,7 +34,7 @@ ruleSet.run(age -> 21, email -> "user@example.com");
 
 ```
 RuleSet.builder()
-  .with(name)                     // required — name must match [A-Za-z][A-Za-z0-9_]*
+  .with(name)                     // required; name must match [a-zA-Z$_][a-zA-Z0-9$_]*
   .with(name, description)        // optional description
   .description(...)               // set/override description after .with()
   .param(name, Type.class)        // declare required input (validated before run)
@@ -46,9 +46,9 @@ RuleSet.builder()
   .rules(rule1, rule2, ...)       // add multiple at once
   .rule(index, rule)              // insert at position
   .stopCondition(condition)       // halt mid-execution when true
-  .finalizer(action)              // always runs after all rules
+  .finalizer(action)              // runs after the rules, also when a rule throws; not when the preCondition is false
   .resultExtractor(function)      // customize what run() returns
-  .errorHandler(function)         // handle exceptions from lifecycle methods
+  .errorHandler(function)         // handle any exception thrown during the run (lifecycle steps and rules)
   .validating()                   // shortcut: adds RuleViolations param + throwing finalizer
   .build()
 ```
@@ -58,7 +58,7 @@ RuleSet.builder()
 ## 3. Lifecycle execution order
 
 ```
-preCondition?  →  (false = skip entire RuleSet)
+preCondition?  →  (false = no initializer, rules or finalizer; the resultExtractor still runs)
 initializer?
   for each Rule:
     Rule.run(ctx)
@@ -170,6 +170,18 @@ Inject in a service with `@Qualifier` matching the bean name:
 private RuleSet<?> orderValidationRules;
 ```
 
+Run it with a context built from the auto-configured options:
+
+```java
+// RuleContext.builder().build(bindings), run(bindings) and run(a -> 1) use rulii's standard services
+// (no Spring MessageResolver, RuleRegistry, converters, Clock/Locale or listener beans).
+@Autowired
+private RuleContextOptions ruleContextOptions;   // org.rulii.context.RuleContextOptions
+
+RuleContext ctx = RuleContext.builder().with(ruleContextOptions).bindings(bindings).build();
+orderValidationRules.run(ctx);
+```
+
 ---
 
 ## 8. Custom Result Extractor
@@ -177,7 +189,7 @@ private RuleSet<?> orderValidationRules;
 By default `run()` returns the `RuleSetExecutionStatus` (pass/fail/skip lists). Override to return domain data:
 
 ```java
-RuleSet<String> ruleSet = RuleSet.<String>builder()
+RuleSet<String> ruleSet = RuleSet.builder()
         .with("ClassifyRuleSet")
         .rule(...)
         .resultExtractor(Functions.function(
@@ -192,7 +204,7 @@ String decision = ruleSet.run(ctx);
 
 ## 9. Error Handling
 
-Exceptions from **lifecycle methods** (initializer, finalizer) — not from rule conditions — trigger the error handler.
+Any exception thrown while the rule set runs triggers the error handler: the pre-condition, the initializer, a rule's condition or action, the finalizer. A rule that returns `false` (FAIL) does not. A missing required `param()` does not either: that check throws to the caller before the run starts.
 
 ### Default behaviour
 - `ValidationException` root cause → rethrown as-is
@@ -214,11 +226,14 @@ the framework matches by type, so you only declare the parameters you need.
 ## 10. Async Execution
 
 ```java
+// Type the rule set by what run() returns (the status, unless a resultExtractor says otherwise)
+RuleSet<RuleSetExecutionStatus> ruleSet = RuleSet.builder().with("MyRuleSet").rule(...).build();
+
 // Fire and forget
 CompletableFuture<RuleSetExecutionStatus> future = ruleSet.runAsync(ctx);
 
 // With timeout
-CompletableFuture<RuleSetExecutionStatus> future = ruleSet.runAsync(ctx, 5, TimeUnit.SECONDS);
+CompletableFuture<RuleSetExecutionStatus> timed = ruleSet.runAsync(ctx, 5, TimeUnit.SECONDS);
 
 future.thenAccept(status -> System.out.println("Passed: " + status.getPassed().size()));
 ```
@@ -229,8 +244,9 @@ future.thenAccept(status -> System.out.println("Passed: " + status.getPassed().s
 
 | Mistake | Fix |
 |---------|-----|
-| Condition returning `false` triggers error handler | It does NOT — only unchecked exceptions from lifecycle methods do |
-| Forgetting `.validating()` when using `ValidationRule` | Without it, violations are collected but never thrown |
+| Condition returning `false` triggers error handler | It does NOT. A FAIL is a result. An exception does, wherever it is thrown (lifecycle step or a rule's condition/action), checked or unchecked |
+| Forgetting `.validating()` when using `ValidationRule` | Without it nothing binds `ruleViolations`: a failing rule throws `UnrulyException` ("RuleViolations not defined…"). If you bind a `RuleViolations` yourself, violations are collected but never thrown |
+| Binding your own `RuleViolations` under another name in a `.validating()` set | Name it `ruleViolations` (or bind none): otherwise the set adds its own and the finalizer fails with "Multiple matches found for (RuleViolations ruleViolations)" |
 | Passing a `Bindings` object as a single lambda arg | Pass individual `BindingDeclaration` lambdas: `run(age -> 21, name -> "x")` |
 | Wrong-type binding for a `ValidationRule` | Type mismatch → SKIP (no violation). Use correct type or the rule silently skips |
 | Missing binding for a `ValidationRule` | `NoSuchBindingException` → wrapped in `UnrulyException`. Use `param()` to declare required inputs |

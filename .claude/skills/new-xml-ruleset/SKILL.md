@@ -33,7 +33,7 @@ Every rulii XML file must include the namespace and XSD location:
 </beans>
 ```
 
-The `<r:scripting defaultLanguage="el"/>` declaration applies to the whole file. Always include it at the top unless you need per-element language overrides.
+The `<r:scripting defaultLanguage="el"/>` declaration applies to the whole file, wherever it is placed. It is optional: without it the default language is `el` (SpEL). A `language` attribute on an element overrides it for that one expression.
 
 ---
 
@@ -58,6 +58,8 @@ src/main/resources/rules/pricing/discount-rules.xml
 
 Class-based rules from `scanBasePackages` are registered first; XML locations are loaded afterwards.
 
+A location may also be a single `.xml` file or a pattern containing `*`.
+
 ---
 
 ## 3. SpEL expression syntax
@@ -73,18 +75,24 @@ Rulii exposes the active `Bindings` as properties on `#ctx` using `BindingAccess
 Use standard SpEL operators:
 ```
 #ctx.age >= 18
-#ctx.name != null && #ctx.name.length() > 0
+#ctx.name != null and #ctx.name.length() > 0
 #ctx.fromDate.isBefore(#ctx.toDate)
 #ctx.status == 'ACTIVE'
 ```
 
-> **XML escaping**: `<` must be written as `&lt;` inside XML attributes. Use the inline text form (child element content) to avoid escaping:
+> **XML escaping**: `<` and `&` cannot be written raw anywhere in XML, neither in an attribute nor in element text. Write `&lt;` / `&amp;`, wrap the expression in CDATA, or use SpEL's word operators (`lt`, `le`, `and`):
 > ```xml
-> <!-- attribute form — must escape < -->
+> <!-- attribute form: escape < and & -->
 > <r:given expr="#ctx.age &lt;= 150"/>
 >
-> <!-- inline form — no escaping needed -->
-> <r:given>#ctx.age <= 150</r:given>
+> <!-- element text: the same escaping applies -->
+> <r:given>#ctx.age &lt;= 150</r:given>
+>
+> <!-- CDATA: no escaping needed -->
+> <r:given><![CDATA[#ctx.age <= 150 && #ctx.age > 0]]></r:given>
+>
+> <!-- SpEL word operators: nothing to escape -->
+> <r:given>#ctx.age le 150 and #ctx.age gt 0</r:given>
 > ```
 
 ---
@@ -152,8 +160,8 @@ Use `<r:validationRule>` when you want the rule to write a `RuleViolation` on fa
 | `description` | No | Human-readable description |
 | `errorCode` | Yes | Code written to `RuleViolation` on failure |
 | `severity` | No | `ERROR` (default), `WARNING`, `FATAL`, `INFO` |
-| `errorMessage` | No | Overrides the default message |
-| `defaultMessage` | No | Fallback if `errorMessage` is not resolved |
+| `errorMessage` | No | The violation message, used as written |
+| `defaultMessage` | No | Used when there is no `errorMessage` and the message resolver has no message for the `errorCode` (a Spring property named after the code is looked up first) |
 
 ---
 
@@ -169,11 +177,9 @@ Use `<r:validationRule>` when you want the rule to write a `RuleViolation` on fa
     <r:param name="age"      type="java.lang.Integer"/>
     <r:param name="status"   type="java.lang.String" required="false"/>
 
-    <!-- Lifecycle hooks -->
+    <!-- Lifecycle hooks that come before the rules -->
     <r:pre-condition>#ctx.username != null</r:pre-condition>
     <r:initializer>'starting validation'</r:initializer>
-    <r:stop-condition>#ctx.age &lt; 0</r:stop-condition>
-    <r:finalizer>'done'</r:finalizer>
 
     <r:rules>
         <!-- Inline rule -->
@@ -188,8 +194,14 @@ Use `<r:validationRule>` when you want the rule to write a `RuleViolation` on fa
         <r:notBlank name="UsernameNotBlank" binding="username"/>
     </r:rules>
 
+    <!-- Lifecycle hooks that come after the rules (the schema fixes this order) -->
+    <r:stop-condition>#ctx.age &lt; 0</r:stop-condition>
+    <r:finalizer>'done'</r:finalizer>
+
 </r:ruleset>
 ```
+
+Child elements must appear in this order: `<r:param>`, `<r:pre-condition>`, `<r:initializer>`, `<r:rules>`, `<r:stop-condition>`, `<r:finalizer>`. Inside `<r:rule>` the order is `<r:pre-condition>`, `<r:given>`, `<r:then>`, `<r:otherwise>`.
 
 ### `validating="true"`
 
@@ -285,6 +297,8 @@ builder method. A setting left out keeps the Java default.
            errorMessage="This field is required"/>
 ```
 
+Predefined validators have no `defaultMessage` attribute. Only `<r:validationRule>` has it.
+
 ### Multi-value validators
 
 ```xml
@@ -329,7 +343,7 @@ builder method. A setting left out keeps the Java default.
 
 ## 8. Externalising values via Spring properties
 
-Validator attributes support Spring `${...}` property placeholders. Add a `PropertySourcesPlaceholderConfigurer` bean if your XML file needs properties from `application.properties`:
+Validator attributes support Spring `${...}` property placeholders. In a Spring Boot application, values from `application.properties` resolve with no extra bean, and a missing key fails startup. Declare a `PropertySourcesPlaceholderConfigurer` only to add a properties file of your own (a key that is also set in the environment wins over the file):
 
 ```xml
 <bean class="org.springframework.context.support.PropertySourcesPlaceholderConfigurer">
@@ -341,7 +355,7 @@ Validator attributes support Spring `${...}` property placeholders. Add a `Prope
 <r:size name="NameSize" binding="name" min="${name.size.min}" max="${name.size.max}"/>
 ```
 
-In `application.properties` / `my-rules.properties`:
+In `rules/my-rules.properties`:
 ```properties
 age.min=18
 age.max=120
@@ -399,9 +413,10 @@ name.size.max=50
 
 | Mistake | Fix |
 |---------|-----|
-| Forgetting `<r:scripting defaultLanguage="el"/>` | Without it, there is no default language and expression elements will fail |
-| Using `<` directly in `expr` attribute | Escape as `&lt;`, or use inline text form instead |
-| Referencing a binding not in the ruleset `<r:param>` list | At runtime this throws `UnrulyException`. Declare all expected bindings with `<r:param>` |
-| `xmlLocations` pointing to a file path instead of a folder | The attribute expects a **folder** — all `*.xml` files in it are loaded |
+| Thinking `<r:scripting>` is required, or must come first | It is optional: without it the file's default language is `el` (SpEL), and it applies to the whole file wherever it is placed |
+| Writing `<` or `&&` raw in an expression (attribute or element text) | Escape as `&lt;` / `&amp;&amp;`, wrap the expression in `<![CDATA[...]]>`, or use SpEL `lt` / `le` / `and` |
+| Expecting an unbound binding to fail in a SpEL expression | `#ctx.x` reads an unbound name as `null`, so the condition quietly fails instead of throwing. Declare inputs with `<r:param>`: a required param that is not bound stops the ruleset with `UnrulyException`. A predefined validator with `binding="x"` also throws `UnrulyException` when `x` is not bound |
+| Rule files in sub-folders of an `xmlLocations` folder are not loaded | A folder loads only the `*.xml` files directly inside it. List each folder, name a file (`classpath:rules/pricing/pricing-rules.xml`; startup fails if it is missing) or use a pattern (`classpath*:rules/**/*.xml`) |
+| A `<r:validationRule>` or predefined validator used outside a `validating="true"` ruleset | A failing rule needs a `RuleViolations` binding to write to and throws `UnrulyException` (`RuleViolations not defined`) without one. Put the rule in a `validating="true"` ruleset, or bind `ruleViolations` yourself |
 | Using `validating="true"` on a ruleset without a `ruleViolations` binding at runtime | `validating` auto-adds a `ruleViolations` param with a default — no manual binding needed |
-| `<r:bean-ref>` name does not match the declared rule bean name | The name is case-sensitive and must exactly match the `name` attribute of the referenced `<r:rule>` or scanned `@Rule` class bean |
+| `<r:bean-ref>` name does not match the declared rule bean name | The name is case-sensitive: the `name` attribute of the referenced `<r:rule>`, or for a scanned `@Rule` class its rule name, which is the class name with a lower-case first letter (`TaxRule` → `taxRule`) unless `@Rule(name = ...)` says otherwise |

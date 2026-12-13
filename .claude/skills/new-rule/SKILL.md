@@ -31,11 +31,11 @@ Rule rule = Rule.builder()
 
 ```
 Rule.builder()
-  .name("RuleName")             // required for lambda rules; must match [A-Za-z][A-Za-z0-9_]*
+  .name("RuleName")             // required for lambda rules; must match [a-zA-Z$_][a-zA-Z0-9$_]*
   .name("RuleName", "desc")     // name + description shorthand
   .description("...")           // optional description
   .preCondition(condition)      // skip this rule entirely if false (no then/otherwise called)
-  .given(condition)             // main condition — required
+  .given(condition)             // main condition. Optional: without it the rule always passes (a WARN is logged)
   .then(action)                 // action(s) when condition is true (chainable)
   .then(action2)
   .otherwise(action)            // action when condition is false
@@ -65,7 +65,7 @@ condition((String firstName, String lastName) -> firstName != null && lastName !
 Conditions.TRUE()
 Conditions.FALSE()
 
-// Combine with .and() / .or() / .negate()
+// Combine with .and() / .or(); invert with .not()
 condition((Integer age) -> age >= 18).and(condition((String email) -> email.contains("@")))
 ```
 
@@ -90,7 +90,7 @@ Actions.EMPTY_ACTION()
 
 | | PreCondition | Condition |
 |--|--|--|
-| **Fails → result** | SKIP (no then/otherwise) | otherwise action runs (if set) |
+| **Fails → result** | SKIPPED (no then/otherwise) | otherwise action runs (if set) |
 | **Typical use** | Guard — wrong type, missing context | Business logic |
 | **Class-based** | `@PreCondition` annotation | `@Given` annotation |
 
@@ -115,8 +115,8 @@ Annotate a plain class — rulii discovers `@Given`, `@Then`, `@Otherwise`, `@Pr
 public class AgeCheckRule {
 
     @PreCondition
-    public boolean isApplicable(Object value) {
-        return value instanceof Integer;
+    public boolean isApplicable(Object age) {
+        return age instanceof Integer;
     }
 
     @Given
@@ -146,7 +146,7 @@ Rule rule = Rule.builder().build(new AgeCheckRule());
 
 ## 6. Class-based Rules with Spring injection
 
-In a Spring context, rules discovered via `@RuleScan` are Spring-managed. Use `@Value`, `@Autowired`, or constructor injection:
+In a Spring context, each `@Rule` class found by `@RuleScan` is instantiated by Spring, so `@Value`, `@Autowired` and constructor injection work. It is registered as an `org.rulii.rule.Rule` bean named after the rule (`consistentDateRule`). Inject it as `Rule`, not as the class:
 
 ```java
 @Rule
@@ -176,6 +176,7 @@ public class ConsistentDateRule {
 For rules built manually outside the scan, pass `ObjectFactory` to retain Spring support:
 
 ```java
+// import org.rulii.util.reflect.ObjectFactory;  (not Spring's ObjectFactory)
 @Bean
 public Rule myRule(ObjectFactory objectFactory) {
     return Rule.builder()
@@ -195,7 +196,18 @@ bindings.bind(age -> 25);
 RuleContext ctx = RuleContext.builder().build(bindings);
 
 RuleResult result = rule.run(ctx);
-// result.status() → PASS, FAIL, SKIPPED or ERROR
+// result.status() → PASS, FAIL or SKIPPED (a condition or action that throws makes run() throw UnrulyException)
+```
+
+**In a Spring application:**
+```java
+// Build the context from the auto-configured options. RuleContext.builder().build(bindings),
+// run(bindings) and run(a -> 1) use rulii's standard services (no Spring MessageResolver, RuleRegistry,
+// converters, Clock/Locale or listener beans).
+@Autowired
+private RuleContextOptions ruleContextOptions;   // org.rulii.context.RuleContextOptions
+
+RuleContext ctx = RuleContext.builder().with(ruleContextOptions).bindings(bindings).build();
 ```
 
 **Manually testing the condition (no actions fired):**
@@ -221,7 +233,8 @@ rule.run(age -> 25, name -> "Alice");
 |--------|---------|
 | `PASS` | preCondition passed, condition returned `true`, then-actions ran |
 | `FAIL` | preCondition passed, condition returned `false`, otherwise ran |
-| `SKIP` | preCondition returned `false` — rule was bypassed entirely |
+| `SKIPPED` | preCondition returned `false`. The rule was bypassed entirely |
+| `ERROR` | a condition or action threw. `rule.run(...)` throws `UnrulyException` instead of returning it. Only a `RuleListener.onRuleEnd` sees this status |
 
 ---
 
@@ -229,8 +242,8 @@ rule.run(age -> 25, name -> "Alice");
 
 | Mistake | Fix |
 |---------|-----|
-| No `.name()` on a lambda rule | Required — the framework throws `IllegalArgumentException` |
-| Calling `.run(bindings)` instead of `.run(ctx)` | Wrap bindings: `RuleContext.builder().build(bindings)`, then `rule.run(ctx)` |
+| No `.name()` on a lambda rule | Does not compile: `Rule.builder()` has no `given(...)`, a lambda rule starts with `.name("...")`. A `null` or invalid name throws `IllegalArgumentException` |
+| Expecting Spring services (message codes from `application.properties`, the `RuleRegistry`, listener beans) after `RuleContext.builder().build(bindings)`, `.run(bindings)` or `.run(age -> 25)` | Those build a standard context. Inject `RuleContextOptions` and use `RuleContext.builder().with(ruleContextOptions).bindings(bindings).build()` |
 | Expecting `otherwise` to fire on SKIP | It doesn't — only fires when condition is `false`, not when preCondition is `false` |
 | Passing a `Bindings` container as a single lambda to `isTrue()` | Pass individual `BindingDeclaration` lambdas: `isTrue(age -> 25, name -> "x")` |
 | Spring `@Value` not injected in manually-built rule | Use `Rule.builder().with(MyRule.class, objectFactory).build()` instead of `Rule.builder().build(MyRule.class)` |

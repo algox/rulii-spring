@@ -16,20 +16,21 @@ Every `rule.run(ctx)` returns a `RuleResult`. Check it first:
 
 ```java
 RuleResult result = rule.run(ctx);
-System.out.println(result.status()); // PASS, FAIL, SKIPPED or ERROR
+System.out.println(result.status()); // PASS, FAIL or SKIPPED (a rule that throws makes run() throw UnrulyException)
 ```
 
 | Status | What happened |
 |--------|--------------|
 | `PASS` | preCondition ✓, condition ✓, then-actions ran |
 | `FAIL` | preCondition ✓, condition ✗, otherwise ran |
-| `SKIP` | preCondition returned `false` — rule was bypassed entirely |
+| `SKIPPED` | preCondition returned `false`. The rule was bypassed entirely |
+| `ERROR` | a condition or action threw. `rule.run(...)` throws `UnrulyException` instead of returning it. Only a `RuleListener.onRuleEnd` sees this status |
 
 ---
 
 ## Step 2 — Diagnose SKIP
 
-SKIP means the **preCondition** returned false. For `ValidationRule` subclasses (all 48 built-ins) the preCondition is `checkType()`.
+SKIP means the **preCondition** returned false. For `ValueValidationRule` subclasses (all 48 built-ins) the preCondition is `checkType()`.
 
 **Common cause: type mismatch.**
 ```java
@@ -41,11 +42,14 @@ bindings.bind("value", Boolean.class, true);
 **Fix:** Ensure the binding type matches `getSupportedTypes()` for the rule:
 ```java
 // Check supported types
-System.out.println(rule.getSupportedTypes());  // e.g. [class java.lang.CharSequence]
+ValueValidationRule validationRule = rule.getTarget();
+System.out.println(validationRule.getSupportedTypes());  // e.g. [interface java.lang.CharSequence]
 
 // Fix the binding type
 bindings.bind("value", String.class, "hello");
 ```
+
+**Other cause: a `null` value** on a rule built with `.failOnNull(false)`. Such a rule is SKIPPED for `null`. The default for `null` is FAIL.
 
 **Custom rules:** If you have a `@PreCondition` method, add a print or debugger breakpoint there.
 
@@ -57,16 +61,16 @@ Condition returned `false`. Verify what value is actually being seen:
 
 ```java
 // 1. Print the binding value directly
-System.out.println(bindings.getValue("fieldName"));
+Object value = bindings.getValue("fieldName");
+System.out.println(value);
 
 // 2. Test the condition in isolation
 boolean result = rule.getCondition().isTrue(fieldName -> actualValue);
 System.out.println("Condition result: " + result);
 
-// 3. For ValidationRules — check isValid() directly
-// (cast to the concrete type)
-NotNullValidationRule vr = ...; // reference before wrapping in Rule.builder()
-System.out.println(vr.isValid(ctx, bindings.getValue("fieldName")));
+// 3. For ValidationRules: ask the validation rule behind the Rule
+NotNullValidationRule vr = rule.getTarget();
+System.out.println(vr.check(ctx, value));   // PASS, FAIL or SKIPPED
 ```
 
 **Null value:** Most rules return `false` from `isValid(null)` → FAIL. Check for nulls:
@@ -82,9 +86,11 @@ System.out.println("Value is: " + val + " / type: " + (val == null ? "null" : va
 If you see `UnrulyException` wrapping `NoSuchBindingException`:
 
 ```
-org.rulii.model.UnrulyException: ...
-Caused by: org.rulii.bind.NoSuchBindingException: No binding found for name [fieldName]
+org.rulii.model.UnrulyException: Rule(myRule) Pre-condition failed.
+Caused by: org.rulii.bind.NoSuchBindingException: Binding with name [fieldName] does not exist
 ```
+
+Inside a rule set there is one more level on top: `UnrulyException: Error trying to run RuleSet [name]`.
 
 **Checklist:**
 1. Is the binding name spelled exactly right? Bindings are case-sensitive.
@@ -99,10 +105,8 @@ Caused by: org.rulii.bind.NoSuchBindingException: No binding found for name [fie
 
 ## Step 5 — Diagnose missing violation (ValidationRule ran but no violation recorded)
 
-**Cause A:** `RuleViolations` binding is not in the context.
+**Cause A:** there is no `RuleViolations` binding. This is not silent: a failing validation rule throws `UnrulyException: Rule(x) Otherwise Action failed.`, caused by `RuleViolations not defined…`. Bind one (found by the name `ruleViolations`, then by type), or use `.validating()` on the RuleSet, which binds `ruleViolations` itself. In a `.validating()` set do not bind a `RuleViolations` under another name: the finalizer then fails with `Multiple matches found for (RuleViolations ruleViolations)`.
 ```java
-// ValidationRule.otherwise() REQUIRES a ruleViolations binding
-// Add it manually, or use .validating() on the RuleSet
 bindings.bind("ruleViolations", RuleViolations.class, new RuleViolations());
 ```
 
@@ -114,7 +118,7 @@ bindings.bind("ruleViolations", RuleViolations.class, new RuleViolations());
 ```java
 RuleViolations violations = bindings.getValue("ruleViolations", RuleViolations.class);
 violations.getViolations().forEach(v ->
-    System.out.println(v.getErrorCode() + ": " + v.getMessage()));
+    System.out.println(v.getErrorCode() + ": " + v.getErrorMessage()));
 ```
 
 ---
@@ -125,6 +129,8 @@ violations.getViolations().forEach(v ->
 - Confirm the rule class is annotated with `@Rule`.
 - Confirm `scanBasePackages` covers the package where the rule lives.
 - If `@RuleScan` is omitted, the scan defaults to the `@SpringBootApplication` package.
+- `@RuleScan(xmlLocations = ...)` without `scanBasePackages` scans no classes at all.
+- `@RuleScan` with neither attribute scans only the package of the class it is on (and below), not the application package.
 
 **Spring `@Value` / `@Autowired` not injected:**
 - Rules built with `Rule.builder().build(MyRule.class)` are NOT Spring-managed — injection won't work.
@@ -133,14 +139,24 @@ violations.getViolations().forEach(v ->
 
 **`RuleRegistry` returns null / rule not found:**
 ```java
-// Verify the rule is in the registry
-ruleRegistry.getRule(MyRule.class);   // throws if not found
-ruleRegistry.getRule("myRuleName");   // case-sensitive name
+// Both return null when nothing matches (getRule(Class) throws only when several rules were built from that class)
+Rule byClass = ruleRegistry.getRule(MyRule.class);
+Rule byName  = ruleRegistry.getRule("myRule");   // the bean name, case-sensitive: the class name with a lower-case first letter unless @Rule(name = "...")
+System.out.println(ruleRegistry.getNames());     // every rule, rule set and rule flow the registry knows
 ```
 
-**Message not resolved (`@Value` returns literal `${...}`):**
-- The key must exist in `application.yaml` / `application.properties`.
-- `SpringEnvironmentMessageResolver` resolves codes via Spring's `Environment` — verify the property key matches the `@Value` expression exactly.
+**`@Value` key missing:**
+- The application fails to start: `UnrulyException: Unable to create an instance of [...] via Spring`, caused by `PlaceholderResolutionException: Could not resolve placeholder '...'`. The key must exist in `application.yaml` / `application.properties`.
+
+**Message code from `application.properties` not used (the violation shows the rule's default message):**
+- `SpringEnvironmentMessageResolver` resolves a violation's error code through Spring (a unique `MessageSource` bean first, then the `Environment`), but only in a context built from the auto-configured options. `RuleContext.builder().build(bindings)`, `rule.run(bindings)` and `rule.run(a -> 1)` use rulii's standard services (no Spring MessageResolver, RuleRegistry, converters, Clock/Locale or listener beans).
+
+```java
+@Autowired
+private RuleContextOptions ruleContextOptions;   // org.rulii.context.RuleContextOptions
+
+RuleContext ctx = RuleContext.builder().with(ruleContextOptions).bindings(bindings).build();
+```
 
 ---
 
@@ -149,29 +165,32 @@ ruleRegistry.getRule("myRuleName");   // case-sensitive name
 Add a listener to the `RuleContext` to trace every lifecycle event:
 
 ```java
+Tracer tracer = Tracer.builder().build();
+tracer.addListener(new RuleListener() {
+    @Override
+    public void onPreConditionCheck(Rule rule, Condition c, boolean result) {
+        System.out.printf("[%s] preCondition = %b%n", rule.getName(), result);
+    }
+    @Override
+    public void onGiven(Rule rule, Condition c, boolean result) {
+        System.out.printf("[%s] condition = %b%n", rule.getName(), result);
+    }
+    @Override
+    public void onRuleEnd(Rule rule, RuleResult result) {
+        System.out.printf("[%s] result = %s%n", rule.getName(), result.status());
+    }
+    @Override
+    public void onRuleError(Rule rule, Exception e) {
+        System.out.printf("[%s] ERROR: %s%n", rule.getName(), e.getMessage());
+    }
+});
 RuleContext ctx = RuleContext.builder()
-        .tracer(Tracer.builder()
-                .listener(new RuleListener() {
-                    @Override
-                    public void onRulePreConditionCheck(Rule rule, Condition c, boolean result) {
-                        System.out.printf("[%s] preCondition = %b%n", rule.getName(), result);
-                    }
-                    @Override
-                    public void onRuleConditionCheck(Rule rule, Condition c, boolean result) {
-                        System.out.printf("[%s] condition = %b%n", rule.getName(), result);
-                    }
-                    @Override
-                    public void onRuleEnd(Rule rule, RuleResult result) {
-                        System.out.printf("[%s] result = %s%n", rule.getName(), result.status());
-                    }
-                    @Override
-                    public void onRuleError(Rule rule, Exception e) {
-                        System.out.printf("[%s] ERROR: %s%n", rule.getName(), e.getMessage());
-                    }
-                })
-                .build())
-        .build(bindings);
+        .with(bindings)
+        .traceUsing(tracer)
+        .build();
 ```
+
+In a Spring application, declare the listener as a bean instead (`RuleListener`, `RuleSetListener`, `RuleFlowListener` or `RuliiListener`). The auto-configured `Tracer` picks it up, for contexts built with `RuleContext.builder().with(ruleContextOptions)…`.
 
 ---
 
@@ -207,7 +226,7 @@ Rule result is unexpected
 │   └─ Multi-binding rule? Confirm ALL bindings are present and correct
 │
 ├─ PASS (expected FAIL)?
-│   └─ Condition logic may be inverted — test isValid() directly
+│   └─ Condition logic may be inverted. Call check(ctx, value) on the validation rule (rule.getTarget())
 │
 ├─ No violation recorded?
 │   ├─ Rule SKIPped? → see SKIP branch
@@ -221,5 +240,5 @@ Rule result is unexpected
 └─ Spring-specific?
     ├─ Rule not found in registry → check @RuleScan package + @Rule annotation
     ├─ @Value not injected → use objectFactory when building manually
-    └─ Message not resolved → verify property key in application.yaml
+    └─ Message code not resolved → build the context with RuleContextOptions; verify the property key
 ```

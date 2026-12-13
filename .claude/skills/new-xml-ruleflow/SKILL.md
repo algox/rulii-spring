@@ -57,7 +57,7 @@ Load the file via `@RuleScan(xmlLocations = "classpath:rules/flows/")` like any 
 
 | Element | Purpose |
 |---|---|
-| `<r:bind>` | Bind a value: literal `value=`, Spring bean `ref=`, or a script expression (evaluated per execution) |
+| `<r:bind>` | Bind a value: literal `value=` (always a String; for a number write a script body, `<r:bind name="sum">0</r:bind>`), `ref=` (copies a Spring bean's contents into the bindings: a `Bindings` bean binding by binding, a `Map` by entry, any other bean by property; nothing is bound under `name`), or a script expression (evaluated per execution) |
 | `<r:run>` | Run a Rule / RuleSet / RuleFlow |
 | `<r:async-run>` | Run one asynchronously; result bound as a `CompletableFuture` |
 | `<r:apply>` | Evaluate a function expression, bind its result via `as=` |
@@ -66,7 +66,7 @@ Load the file via `@RuleScan(xmlLocations = "classpath:rules/flows/")` like any 
 | `<r:for-each>` | Iterate a source collection, binding each element |
 | `<r:scope>` | Run a body inside a named binding scope |
 | `<r:await>` / `<r:await-all>` / `<r:await-any>` | Block on async results |
-| `<r:exit/>` | Stop the flow early (finalizer still runs) |
+| `<r:exit/>` | Stop the flow early: the finalizer still runs, `returning` is **not** evaluated and `run()` returns the `RuleContext`. At the top level it must be the last command |
 | `<r:command>` | A user-supplied `RuleFlowCommand` bean (see §8) |
 
 Bodies (`then`, `otherwise`, `for-each`, `scope`, `then-run`, `on-exception`) contain the same command grammar — nesting is unlimited.
@@ -115,21 +115,23 @@ Bodies (`then`, `otherwise`, `for-each`, `scope`, `then-run`, `on-exception`) co
 ## 6. Async execution
 
 ```xml
+<r:bind name="riskLevel" value="unknown"/>            <!-- the continuation below sets this binding -->
 <r:async-run bean-ref="ScoreFlow" as="f1"/>
-<r:async-run bean-ref="RiskFlow" as="f2" context-mode="immutable">
+<r:async-run bean-ref="RiskFlow" as="f2">
     <r:then-run result="risk">
         <r:execute>#ctx.riskLevel = #ctx.risk</r:execute>   <!-- continuation, non-blocking -->
     </r:then-run>
 </r:async-run>
+<r:async-run bean-ref="AuditFlow" as="f3" context-mode="immutable"/>   <!-- reads a snapshot, cannot write -->
 
 <r:await name="f1" timeout="10" unit="seconds"/>
-<r:await-all names="f1, f2" timeout="30" unit="seconds"/>
+<r:await-all names="f1, f2, f3" timeout="30" unit="seconds"/>
 ```
 
 - Runs on the Spring-configured `rulii.executorService` pool
-- `context-mode`: `shared` (default) or `immutable` (async task gets an immutable snapshot)
+- `context-mode`: `shared` (default: the task runs on a fork of the flow's context; it can set bindings the flow already has, and what it binds itself stays private to it) or `immutable` (the task gets an immutable snapshot; any write, including one in its `<r:then-run>` body, fails or is lost)
 - `await` **blocks but leaves the future bound** — read the value afterwards with `#ctx.f1.get()`
-- Avoid launching multiple `shared`-mode children concurrently that write bindings — the scope stack is shared; serialize with `await` between launches, or use `immutable`
+- A `shared`-mode child runs on a fork of the flow's context: it can set bindings the flow already has, and what it binds itself stays private. Writes to the same existing binding from several concurrent children still race: give each child its own result binding, read results through the future after `await`, or use `immutable`
 
 ---
 
@@ -150,7 +152,7 @@ Bodies (`then`, `otherwise`, `for-each`, `scope`, `then-run`, `on-exception`) co
 </r:on-exception>
 ```
 
-The caught exception is bound as `ex` inside the handler body (`#ctx.ex.message`). Step handler is checked first, then the global handler; a matched handler swallows the exception and execution continues. `exception` defaults to `java.lang.Exception`.
+The caught exception is bound as `ex` inside the handler body (`#ctx.ex.message`). The step handler is checked first, then the global handler. A matched step handler swallows the exception and execution continues with the next command. A matched global handler swallows it too, and from rulii 2.3.0 the flow continues with the next top-level command; a failure inside `<r:when>`, `<r:for-each>` or `<r:scope>` abandons the rest of that container first. Up to 2.2.0 the global handler ended the flow (the finalizer and `returning` still ran). To stop the flow on 2.3.0, end the handler body with `<r:exit/>` (the flow then returns its `RuleContext`). `exception` defaults to `java.lang.Exception`.
 
 ---
 
@@ -171,7 +173,7 @@ The caught exception is bound as `ex` inside the handler body (`#ctx.ex.message`
 </r:command>
 ```
 
-> **Container beans must be `@Scope("prototype")` when referenced from more than one `<r:command>`** — `setBody()` mutates the bean, and reuse fails fast at startup with exactly this remedy. Keep per-execution state in the bindings, never in command fields (the instance is shared across executions and threads).
+> **Container beans must be `@Scope("prototype")` when referenced from more than one `<r:command>`.** `setBody()` mutates the bean. Reuse inside one flow fails at startup with exactly this remedy; reuse across two flows is not detected, and both flows silently run the body declared last. Keep per-execution state in the bindings, never in command fields (the instance is shared across executions and threads).
 
 There is also `<r:context ref="..."/>` (first element only) — a `Consumer<RuleContextBuilder>` bean for programmatic context configuration.
 
@@ -216,7 +218,7 @@ Available on `<r:ruleflow>`: `finalizer`, `returning`. On `<r:when>`: `condition
 
 ## 11. Environment placeholders
 
-Any script expression may contain `${property:default}` placeholders, resolved once at startup with `@Value` semantics (missing key without a default fails startup; `\${...}` escapes):
+A script expression may contain `${property:default}` placeholders, resolved once at startup with `@Value` semantics (missing key without a default fails startup; `\${...}` escapes). The exception, from 2.3.0, is an expression with `language="jakarta-el"`: there `${...}` is Jakarta EL's own syntax and is never read as a property placeholder (on 2.2.0 it was, and failed at startup; write `#{...}` there).
 
 ```xml
 <r:when condition="#ctx.total >= ${order.minTotal:100}">
@@ -232,7 +234,7 @@ Any script expression may contain `${property:default}` placeholders, resolved o
 
 RuleFlow<?> flow = ruleRegistry.getRuleFlow("CheckoutFlow");
 RuleContext ctx = RuleContext.builder().with(options).build();
-ctx.getBindings().bind("total", 150);
+ctx.getBindings().bind("order", order);
 Object result = flow.run(ctx);
 ```
 
@@ -254,6 +256,7 @@ Building the context `.with(options)` is what wires the Spring registry (for `ru
            https://www.rulii.org/spring/rulii-spring.xsd">
 
     <r:scripting defaultLanguage="el"/>
+    <!-- pricingFlow (a RuleFlow) and publishOrderCommand (a RuleFlowCommand bean) are declared elsewhere -->
 
     <r:rule name="ValidateOrderRule" given="#ctx.order != null" then="#ctx.valid = true"/>
 
@@ -269,14 +272,12 @@ Building the context `.with(options)` is what wires the Spring registry (for `ru
                 <r:async-run bean-ref="pricingFlow" as="priceFuture"/>
                 <r:await name="priceFuture" timeout="10" unit="seconds"/>
                 <r:execute>#ctx.status = 'priced'</r:execute>
+                <r:command ref="publishOrderCommand"/>
             </r:then>
             <r:otherwise>
                 <r:execute>#ctx.status = 'rejected'</r:execute>
-                <r:exit/>
             </r:otherwise>
         </r:when>
-
-        <r:command ref="publishOrderCommand"/>
 
         <r:on-exception exception="java.lang.Exception">
             <r:execute>#ctx.status = 'failed'</r:execute>
@@ -298,5 +299,6 @@ Building the context `.with(options)` is what wires the Spring registry (for `ru
 | `<r:with>` with a computed expression | With-param values are literals (core semantic) — `bind` the computed value before the run instead |
 | A singleton `ContainerCommand` bean in two `<r:command>` bodies | `setBody()` mutates the bean — declare it `@Scope("prototype")` |
 | `<r:context>` not first | The schema requires it before params/commands |
-| Running with `RuleContext.builder().standard()` | `run name=`/`class=` lookups and `async-run` need the Spring wiring — build with `.with(ruleContextOptions)` |
-| Concurrent `shared`-mode `async-run`s writing bindings | The scope stack is shared — serialize with `await`, or use `context-mode="immutable"` |
+| Running with `RuleContext.builder().standard()` | `run name=`/`class=` lookups fail (no Spring registry) and `async-run` runs on rulii's default executor instead of `rulii.executorService`. Build with `.with(ruleContextOptions)` |
+| Expecting a binding created inside an `async-run` child to reach the flow | A `shared`-mode child runs on a fork: it can set bindings the flow already has, but what it binds itself stays private. Bind the name before the `async-run`, or read the future after `await` |
+| Expecting `returning` after `<r:exit/>` | An exited flow returns its `RuleContext`. To return a value, let the flow run to its end (branch with `<r:when>`) instead of exiting |
