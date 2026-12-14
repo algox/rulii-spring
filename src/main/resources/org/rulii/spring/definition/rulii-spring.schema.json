@@ -1,0 +1,4462 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.rulii.org/spring/rulii-spring.schema.json",
+  "title": "rulii rule file",
+  "description": "Rules, validation rules, validators, rule sets and rule flows for rulii-spring, in YAML or JSON. Load with @RuleScan(yamlLocations = ...). Generated from the reader's own specification; do not edit.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "The schema of this file, for editors. Ignored by rulii.",
+      "type": "string"
+    },
+    "scripting": {
+      "description": "The script language used where a script names none.",
+      "$ref": "#/$defs/scripting"
+    },
+    "defaults": {
+      "description": "The category and tags of every definition in this file.",
+      "$ref": "#/$defs/defaults"
+    },
+    "imports": {
+      "description": "Files read before this one: .yaml, .yml, .json or .xml, relative to this file or with a prefix such as classpath:.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rules": {
+      "description": "Rules: a condition (given) and actions (then, otherwise).",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "validationRules": {
+      "description": "Validation rules: a condition that records a violation with an error code when it is false.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validationRule"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "validators": {
+      "description": "Predefined validators, each a one-key map naming its type: - notNull: { name: X, binding: y }.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validatorItem"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rulesets": {
+      "description": "Rule sets: rules run in order, with parameters and lifecycle scripts.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleset"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ruleflows": {
+      "description": "Rule flows: commands run in order, with branches, loops, scopes and async runs.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleflow"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "scalar": {
+      "type": ["string", "number", "boolean"]
+    },
+    "placeholder": {
+      "type": "string",
+      "pattern": "^\\$\\{[^}]+\\}$"
+    },
+    "boolean": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "string",
+          "pattern": "^(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)$"
+        }
+      ]
+    },
+    "integer": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "string",
+          "pattern": "^\\s*-?\\d+\\s*$"
+        }
+      ]
+    },
+    "scripting": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "defaultLanguage": {
+              "$ref": "#/$defs/scalar",
+              "default": "el"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "defaults": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "category": {
+              "$ref": "#/$defs/scalar"
+            },
+            "tags": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/scalar"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/scalar"
+                  }
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "rule": {
+      "description": "A rule. given is its condition; then and otherwise are its actions.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "preCondition": {
+          "$ref": "#/$defs/script"
+        },
+        "given": {
+          "$ref": "#/$defs/script"
+        },
+        "then": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/script"
+              }
+            },
+            {
+              "$ref": "#/$defs/script"
+            }
+          ]
+        },
+        "otherwise": {
+          "$ref": "#/$defs/script"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "script": {
+      "description": "A script: written as a string, or as { language, expr }.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expr": {
+              "$ref": "#/$defs/scalar"
+            },
+            "language": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "required": ["expr"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "validationRule": {
+      "description": "A validation rule: when given is false, a violation with errorCode is recorded.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"],
+          "default": "ERROR"
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "defaultMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "given": {
+          "$ref": "#/$defs/script"
+        }
+      },
+      "required": ["name", "errorCode"],
+      "additionalProperties": false
+    },
+    "validatorItem": {
+      "type": "object",
+      "properties": {
+        "notNull": {
+          "$ref": "#/$defs/notNull"
+        },
+        "notBlank": {
+          "$ref": "#/$defs/notBlank"
+        },
+        "notEmpty": {
+          "$ref": "#/$defs/notEmpty"
+        },
+        "isNull": {
+          "$ref": "#/$defs/isNull"
+        },
+        "blank": {
+          "$ref": "#/$defs/blank"
+        },
+        "alpha": {
+          "$ref": "#/$defs/alpha"
+        },
+        "alphaNumeric": {
+          "$ref": "#/$defs/alphaNumeric"
+        },
+        "ascii": {
+          "$ref": "#/$defs/ascii"
+        },
+        "decimal": {
+          "$ref": "#/$defs/decimal"
+        },
+        "numeric": {
+          "$ref": "#/$defs/numeric"
+        },
+        "email": {
+          "$ref": "#/$defs/email"
+        },
+        "url": {
+          "$ref": "#/$defs/url"
+        },
+        "lowerCase": {
+          "$ref": "#/$defs/lowerCase"
+        },
+        "upperCase": {
+          "$ref": "#/$defs/upperCase"
+        },
+        "assertFalse": {
+          "$ref": "#/$defs/assertFalse"
+        },
+        "assertTrue": {
+          "$ref": "#/$defs/assertTrue"
+        },
+        "positive": {
+          "$ref": "#/$defs/positive"
+        },
+        "positiveOrZero": {
+          "$ref": "#/$defs/positiveOrZero"
+        },
+        "negative": {
+          "$ref": "#/$defs/negative"
+        },
+        "negativeOrZero": {
+          "$ref": "#/$defs/negativeOrZero"
+        },
+        "future": {
+          "$ref": "#/$defs/future"
+        },
+        "futureOrPresent": {
+          "$ref": "#/$defs/futureOrPresent"
+        },
+        "past": {
+          "$ref": "#/$defs/past"
+        },
+        "pastOrPresent": {
+          "$ref": "#/$defs/pastOrPresent"
+        },
+        "fileExists": {
+          "$ref": "#/$defs/fileExists"
+        },
+        "min": {
+          "$ref": "#/$defs/min"
+        },
+        "max": {
+          "$ref": "#/$defs/max"
+        },
+        "decimalMin": {
+          "$ref": "#/$defs/decimalMin"
+        },
+        "decimalMax": {
+          "$ref": "#/$defs/decimalMax"
+        },
+        "size": {
+          "$ref": "#/$defs/size"
+        },
+        "digits": {
+          "$ref": "#/$defs/digits"
+        },
+        "pattern": {
+          "$ref": "#/$defs/pattern"
+        },
+        "assertEquals": {
+          "$ref": "#/$defs/assertEquals"
+        },
+        "assertNotEquals": {
+          "$ref": "#/$defs/assertNotEquals"
+        },
+        "startsWith": {
+          "$ref": "#/$defs/startsWith"
+        },
+        "endsWith": {
+          "$ref": "#/$defs/endsWith"
+        },
+        "in": {
+          "$ref": "#/$defs/in"
+        },
+        "uniqueElements": {
+          "$ref": "#/$defs/uniqueElements"
+        },
+        "normalized": {
+          "$ref": "#/$defs/normalized"
+        },
+        "codePointLength": {
+          "$ref": "#/$defs/codePointLength"
+        },
+        "uuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "durationMin": {
+          "$ref": "#/$defs/durationMin"
+        },
+        "durationMax": {
+          "$ref": "#/$defs/durationMax"
+        },
+        "luhnCheck": {
+          "$ref": "#/$defs/luhnCheck"
+        },
+        "mod10Check": {
+          "$ref": "#/$defs/mod10Check"
+        },
+        "mod11Check": {
+          "$ref": "#/$defs/mod11Check"
+        },
+        "ean": {
+          "$ref": "#/$defs/ean"
+        },
+        "isbn": {
+          "$ref": "#/$defs/isbn"
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1,
+      "additionalProperties": false
+    },
+    "notNull": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "notBlank": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "notEmpty": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "isNull": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "blank": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "alpha": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowSpace": {
+          "$ref": "#/$defs/boolean"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "alphaNumeric": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowSpace": {
+          "$ref": "#/$defs/boolean"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "ascii": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "decimal": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowSpace": {
+          "$ref": "#/$defs/boolean"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "numeric": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowSpace": {
+          "$ref": "#/$defs/boolean"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "email": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowLocal": {
+          "$ref": "#/$defs/boolean"
+        },
+        "allowTopLevelDomain": {
+          "$ref": "#/$defs/boolean"
+        },
+        "anyDomain": {
+          "$ref": "#/$defs/boolean"
+        },
+        "pattern": {
+          "$ref": "#/$defs/scalar"
+        },
+        "flags": {
+          "type": "string",
+          "pattern": "^(?:\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS)(\\s*,\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS))*\\s*)$"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "url": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "protocol": {
+          "$ref": "#/$defs/scalar"
+        },
+        "host": {
+          "$ref": "#/$defs/scalar"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "regexp": {
+          "$ref": "#/$defs/scalar"
+        },
+        "flags": {
+          "type": "string",
+          "pattern": "^(?:\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS)(\\s*,\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS))*\\s*)$"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "lowerCase": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "upperCase": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "assertFalse": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "assertTrue": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "positive": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "positiveOrZero": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "negative": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "negativeOrZero": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "future": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "futureOrPresent": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "past": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "pastOrPresent": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "fileExists": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "min": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        }
+      },
+      "required": ["name", "min"],
+      "additionalProperties": false
+    },
+    "max": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        }
+      },
+      "required": ["name", "max"],
+      "additionalProperties": false
+    },
+    "decimalMin": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "inclusive": {
+          "$ref": "#/$defs/boolean"
+        },
+        "min": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "min"],
+      "additionalProperties": false
+    },
+    "decimalMax": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "inclusive": {
+          "$ref": "#/$defs/boolean"
+        },
+        "max": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "max"],
+      "additionalProperties": false
+    },
+    "size": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        }
+      },
+      "required": ["name", "min", "max"],
+      "additionalProperties": false
+    },
+    "digits": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "maxIntegerDigits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "maxFractionDigits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        }
+      },
+      "required": ["name", "maxIntegerDigits", "maxFractionDigits"],
+      "additionalProperties": false
+    },
+    "pattern": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "flags": {
+          "type": "string",
+          "pattern": "^(?:\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS)(\\s*,\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS))*\\s*)$"
+        },
+        "pattern": {
+          "$ref": "#/$defs/scalar"
+        },
+        "caseSensitive": {
+          "$ref": "#/$defs/boolean",
+          "default": true
+        }
+      },
+      "required": ["name", "pattern"],
+      "additionalProperties": false
+    },
+    "assertEquals": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "value"],
+      "additionalProperties": false
+    },
+    "assertNotEquals": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "value"],
+      "additionalProperties": false
+    },
+    "startsWith": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "prefixes": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            {
+              "$ref": "#/$defs/text"
+            }
+          ]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "text": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        }
+      ]
+    },
+    "endsWith": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "suffixes": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            {
+              "$ref": "#/$defs/text"
+            }
+          ]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "in": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "items": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            {
+              "$ref": "#/$defs/text"
+            }
+          ]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "uniqueElements": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "normalized": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "form": {
+          "enum": ["NFC", "NFD", "NFKC", "NFKD"]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "codePointLength": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "normalization": {
+          "enum": ["NFC", "NFD", "NFKC", "NFKD"]
+        },
+        "min": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "max": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        }
+      },
+      "required": ["name", "min", "max"],
+      "additionalProperties": false
+    },
+    "uuid": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowEmpty": {
+          "$ref": "#/$defs/boolean"
+        },
+        "allowNil": {
+          "$ref": "#/$defs/boolean"
+        },
+        "versions": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?:\\s*\\d+(\\s*,\\s*\\d+)*\\s*)$"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "variants": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?:\\s*\\d+(\\s*,\\s*\\d+)*\\s*)$"
+                }
+              ]
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "letterCase": {
+          "enum": ["LOWER_CASE", "UPPER_CASE", "INSENSITIVE"]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "durationMin": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "inclusive": {
+          "$ref": "#/$defs/boolean"
+        },
+        "min": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "min"],
+      "additionalProperties": false
+    },
+    "durationMax": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "inclusive": {
+          "$ref": "#/$defs/boolean"
+        },
+        "max": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "max"],
+      "additionalProperties": false
+    },
+    "luhnCheck": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "startIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "endIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "checkDigitIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "ignoreNonDigitCharacters": {
+          "$ref": "#/$defs/boolean"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "mod10Check": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "multiplier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "weight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "startIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "endIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "checkDigitIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "ignoreNonDigitCharacters": {
+          "$ref": "#/$defs/boolean"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "mod11Check": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "startIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "endIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "checkDigitIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/integer"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "ignoreNonDigitCharacters": {
+          "$ref": "#/$defs/boolean"
+        },
+        "treatCheck10As": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          ]
+        },
+        "treatCheck11As": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            }
+          ]
+        },
+        "processingDirection": {
+          "enum": ["RIGHT_TO_LEFT", "LEFT_TO_RIGHT"]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "ean": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "type": {
+          "enum": ["EAN13", "EAN8"]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "isbn": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "errorCode": {
+          "$ref": "#/$defs/scalar"
+        },
+        "severity": {
+          "enum": ["FATAL", "ERROR", "WARNING", "INFO"]
+        },
+        "errorMessage": {
+          "$ref": "#/$defs/scalar"
+        },
+        "failOnNull": {
+          "$ref": "#/$defs/boolean"
+        },
+        "valueName": {
+          "$ref": "#/$defs/scalar"
+        },
+        "type": {
+          "enum": ["ISBN_10", "ISBN_13", "ANY"]
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "ruleset": {
+      "description": "A rule set: its rules run in order.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "validating": {
+          "$ref": "#/$defs/boolean",
+          "default": false
+        },
+        "resultType": {
+          "$ref": "#/$defs/scalar"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/param"
+              }
+            },
+            {
+              "$ref": "#/$defs/param"
+            }
+          ]
+        },
+        "preCondition": {
+          "$ref": "#/$defs/script"
+        },
+        "initializer": {
+          "$ref": "#/$defs/script"
+        },
+        "rules": {
+          "$ref": "#/$defs/rules"
+        },
+        "stopCondition": {
+          "$ref": "#/$defs/script"
+        },
+        "finalizer": {
+          "$ref": "#/$defs/script"
+        },
+        "resultExtractor": {
+          "$ref": "#/$defs/scriptWithType"
+        },
+        "errorHandler": {
+          "$ref": "#/$defs/script"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "param": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "type": {
+          "$ref": "#/$defs/scalar"
+        },
+        "required": {
+          "$ref": "#/$defs/boolean",
+          "default": true
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "defaultValue": {
+          "$ref": "#/$defs/script"
+        }
+      },
+      "required": ["name", "type"],
+      "additionalProperties": false
+    },
+    "rules": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/rulesMembers"
+        }
+      ]
+    },
+    "rulesMembers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rule": {
+            "$ref": "#/$defs/rule"
+          },
+          "validationRule": {
+            "$ref": "#/$defs/validationRule"
+          },
+          "beanRef": {
+            "$ref": "#/$defs/beanRef"
+          },
+          "classRef": {
+            "$ref": "#/$defs/classRef"
+          },
+          "notNull": {
+            "$ref": "#/$defs/notNull"
+          },
+          "notBlank": {
+            "$ref": "#/$defs/notBlank"
+          },
+          "notEmpty": {
+            "$ref": "#/$defs/notEmpty"
+          },
+          "isNull": {
+            "$ref": "#/$defs/isNull"
+          },
+          "blank": {
+            "$ref": "#/$defs/blank"
+          },
+          "alpha": {
+            "$ref": "#/$defs/alpha"
+          },
+          "alphaNumeric": {
+            "$ref": "#/$defs/alphaNumeric"
+          },
+          "ascii": {
+            "$ref": "#/$defs/ascii"
+          },
+          "decimal": {
+            "$ref": "#/$defs/decimal"
+          },
+          "numeric": {
+            "$ref": "#/$defs/numeric"
+          },
+          "email": {
+            "$ref": "#/$defs/email"
+          },
+          "url": {
+            "$ref": "#/$defs/url"
+          },
+          "lowerCase": {
+            "$ref": "#/$defs/lowerCase"
+          },
+          "upperCase": {
+            "$ref": "#/$defs/upperCase"
+          },
+          "assertFalse": {
+            "$ref": "#/$defs/assertFalse"
+          },
+          "assertTrue": {
+            "$ref": "#/$defs/assertTrue"
+          },
+          "positive": {
+            "$ref": "#/$defs/positive"
+          },
+          "positiveOrZero": {
+            "$ref": "#/$defs/positiveOrZero"
+          },
+          "negative": {
+            "$ref": "#/$defs/negative"
+          },
+          "negativeOrZero": {
+            "$ref": "#/$defs/negativeOrZero"
+          },
+          "future": {
+            "$ref": "#/$defs/future"
+          },
+          "futureOrPresent": {
+            "$ref": "#/$defs/futureOrPresent"
+          },
+          "past": {
+            "$ref": "#/$defs/past"
+          },
+          "pastOrPresent": {
+            "$ref": "#/$defs/pastOrPresent"
+          },
+          "fileExists": {
+            "$ref": "#/$defs/fileExists"
+          },
+          "min": {
+            "$ref": "#/$defs/min"
+          },
+          "max": {
+            "$ref": "#/$defs/max"
+          },
+          "decimalMin": {
+            "$ref": "#/$defs/decimalMin"
+          },
+          "decimalMax": {
+            "$ref": "#/$defs/decimalMax"
+          },
+          "size": {
+            "$ref": "#/$defs/size"
+          },
+          "digits": {
+            "$ref": "#/$defs/digits"
+          },
+          "pattern": {
+            "$ref": "#/$defs/pattern"
+          },
+          "assertEquals": {
+            "$ref": "#/$defs/assertEquals"
+          },
+          "assertNotEquals": {
+            "$ref": "#/$defs/assertNotEquals"
+          },
+          "startsWith": {
+            "$ref": "#/$defs/startsWith"
+          },
+          "endsWith": {
+            "$ref": "#/$defs/endsWith"
+          },
+          "in": {
+            "$ref": "#/$defs/in"
+          },
+          "uniqueElements": {
+            "$ref": "#/$defs/uniqueElements"
+          },
+          "normalized": {
+            "$ref": "#/$defs/normalized"
+          },
+          "codePointLength": {
+            "$ref": "#/$defs/codePointLength"
+          },
+          "uuid": {
+            "$ref": "#/$defs/uuid"
+          },
+          "durationMin": {
+            "$ref": "#/$defs/durationMin"
+          },
+          "durationMax": {
+            "$ref": "#/$defs/durationMax"
+          },
+          "luhnCheck": {
+            "$ref": "#/$defs/luhnCheck"
+          },
+          "mod10Check": {
+            "$ref": "#/$defs/mod10Check"
+          },
+          "mod11Check": {
+            "$ref": "#/$defs/mod11Check"
+          },
+          "ean": {
+            "$ref": "#/$defs/ean"
+          },
+          "isbn": {
+            "$ref": "#/$defs/isbn"
+          }
+        },
+        "minProperties": 1,
+        "maxProperties": 1,
+        "additionalProperties": false
+      }
+    },
+    "beanRef": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "classRef": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/scalar"
+        },
+        "args": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/arg"
+              }
+            },
+            {
+              "$ref": "#/$defs/arg"
+            }
+          ]
+        },
+        "properties": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/property"
+              }
+            },
+            {
+              "$ref": "#/$defs/property"
+            }
+          ]
+        }
+      },
+      "required": ["class"],
+      "additionalProperties": false
+    },
+    "arg": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "$ref": "#/$defs/scalar"
+            },
+            "ref": {
+              "$ref": "#/$defs/scalar"
+            },
+            "type": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "property": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        },
+        "ref": {
+          "$ref": "#/$defs/scalar"
+        },
+        "type": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "scriptWithType": {
+      "description": "A script: written as a string, or as { language, expr }.",
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expr": {
+              "$ref": "#/$defs/scalar"
+            },
+            "language": {
+              "$ref": "#/$defs/scalar"
+            },
+            "type": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "required": ["expr"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ruleflow": {
+      "description": "A rule flow: its commands run in order.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "resultType": {
+          "$ref": "#/$defs/scalar"
+        },
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/param"
+              }
+            },
+            {
+              "$ref": "#/$defs/param"
+            }
+          ]
+        },
+        "onException": {
+          "$ref": "#/$defs/onException"
+        },
+        "finalizer": {
+          "$ref": "#/$defs/script"
+        },
+        "returning": {
+          "$ref": "#/$defs/scriptWithTypeOrEmpty"
+        },
+        "commands": {
+          "$ref": "#/$defs/commands"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "required": ["ref"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "onException": {
+      "description": "Runs when the step fails with exception (java.lang.Exception unless named).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/commands"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "exception": {
+              "$ref": "#/$defs/scalar",
+              "default": "java.lang.Exception"
+            },
+            "commands": {
+              "$ref": "#/$defs/commands"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "commands": {
+      "description": "Flow commands, each a one-key map naming the command: - run: MyRule.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/commandItem"
+      }
+    },
+    "commandItem": {
+      "anyOf": [
+        {
+          "enum": ["run", "apply", "execute", "asyncRun", "when", "scope", "exit"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "bind": {
+              "$ref": "#/$defs/bind"
+            },
+            "run": {
+              "$ref": "#/$defs/run"
+            },
+            "apply": {
+              "$ref": "#/$defs/apply"
+            },
+            "execute": {
+              "$ref": "#/$defs/execute"
+            },
+            "asyncRun": {
+              "$ref": "#/$defs/asyncRun"
+            },
+            "await": {
+              "$ref": "#/$defs/await"
+            },
+            "awaitAll": {
+              "$ref": "#/$defs/awaitAll"
+            },
+            "awaitAny": {
+              "$ref": "#/$defs/awaitAny"
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "forEach": {
+              "$ref": "#/$defs/forEach"
+            },
+            "scope": {
+              "$ref": "#/$defs/scope"
+            },
+            "exit": {
+              "$ref": "#/$defs/exit"
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          },
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": false
+        }
+      ]
+    },
+    "bind": {
+      "description": "Binds a value: value, ref (a bean) or expr (a script).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "scope": {
+          "$ref": "#/$defs/scalar"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        },
+        "ref": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "run": {
+      "description": "Runs a rule, rule set or rule flow: a name, a beanRef or a class.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "beanRef": {
+              "$ref": "#/$defs/scalar"
+            },
+            "name": {
+              "$ref": "#/$defs/scalar"
+            },
+            "class": {
+              "$ref": "#/$defs/scalar"
+            },
+            "as": {
+              "$ref": "#/$defs/scalar"
+            },
+            "scope": {
+              "$ref": "#/$defs/scalar"
+            },
+            "with": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/with"
+                  }
+                },
+                {
+                  "$ref": "#/$defs/with"
+                }
+              ]
+            },
+            "onException": {
+              "$ref": "#/$defs/onException"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "with": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        }
+      },
+      "required": ["name", "value"],
+      "additionalProperties": false
+    },
+    "apply": {
+      "description": "Runs a script and keeps its result under as.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "as": {
+              "$ref": "#/$defs/scalar"
+            },
+            "scope": {
+              "$ref": "#/$defs/scalar"
+            },
+            "expr": {
+              "$ref": "#/$defs/scalar"
+            },
+            "language": {
+              "$ref": "#/$defs/scalar"
+            },
+            "with": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/with"
+                  }
+                },
+                {
+                  "$ref": "#/$defs/with"
+                }
+              ]
+            },
+            "onException": {
+              "$ref": "#/$defs/onException"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "execute": {
+      "description": "Runs a script for its effect.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expr": {
+              "$ref": "#/$defs/scalar"
+            },
+            "language": {
+              "$ref": "#/$defs/scalar"
+            },
+            "onException": {
+              "$ref": "#/$defs/onException"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "asyncRun": {
+      "description": "Starts a rule, rule set or rule flow on another thread; await it by its as name.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "beanRef": {
+              "$ref": "#/$defs/scalar"
+            },
+            "name": {
+              "$ref": "#/$defs/scalar"
+            },
+            "class": {
+              "$ref": "#/$defs/scalar"
+            },
+            "as": {
+              "$ref": "#/$defs/scalar"
+            },
+            "contextMode": {
+              "enum": ["shared", "immutable"],
+              "default": "shared"
+            },
+            "thenRun": {
+              "$ref": "#/$defs/thenRun"
+            },
+            "onException": {
+              "$ref": "#/$defs/onException"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "thenRun": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "$ref": "#/$defs/scalar"
+        },
+        "commands": {
+          "$ref": "#/$defs/commands"
+        }
+      },
+      "required": ["result"],
+      "additionalProperties": false
+    },
+    "await": {
+      "description": "Waits for one async run.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/scalar"
+            },
+            "timeout": {
+              "$ref": "#/$defs/integer"
+            },
+            "unit": {
+              "enum": ["nanoseconds", "microseconds", "milliseconds", "seconds", "minutes", "hours", "days"],
+              "default": "seconds"
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "awaitAll": {
+      "description": "Waits for all of the named async runs.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "names": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/scalar"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/scalar"
+                  }
+                }
+              ]
+            },
+            "timeout": {
+              "$ref": "#/$defs/integer"
+            },
+            "unit": {
+              "enum": ["nanoseconds", "microseconds", "milliseconds", "seconds", "minutes", "hours", "days"],
+              "default": "seconds"
+            }
+          },
+          "required": ["names"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "awaitAny": {
+      "description": "Waits for the first of the named async runs.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "names": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/scalar"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/scalar"
+                  }
+                }
+              ]
+            },
+            "timeout": {
+              "$ref": "#/$defs/integer"
+            },
+            "unit": {
+              "enum": ["nanoseconds", "microseconds", "milliseconds", "seconds", "minutes", "hours", "days"],
+              "default": "seconds"
+            }
+          },
+          "required": ["names"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "when": {
+      "description": "Runs then when condition is true, otherwise when it is false.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "condition": {
+              "$ref": "#/$defs/script"
+            },
+            "then": {
+              "$ref": "#/$defs/then"
+            },
+            "otherwise": {
+              "$ref": "#/$defs/otherwise"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "then": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/commands"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "commands": {
+              "$ref": "#/$defs/commands"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "otherwise": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/commands"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "commands": {
+              "$ref": "#/$defs/commands"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "forEach": {
+      "description": "Runs its commands once for each value of source, bound as item.",
+      "type": "object",
+      "properties": {
+        "item": {
+          "$ref": "#/$defs/scalar"
+        },
+        "source": {
+          "$ref": "#/$defs/script"
+        },
+        "stopCondition": {
+          "$ref": "#/$defs/script"
+        },
+        "commands": {
+          "$ref": "#/$defs/commands"
+        }
+      },
+      "required": ["item"],
+      "additionalProperties": false
+    },
+    "scope": {
+      "description": "Runs its commands in a new scope.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/scalar"
+            },
+            "commands": {
+              "$ref": "#/$defs/commands"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "exit": {
+      "description": "Ends the flow.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        }
+      ]
+    },
+    "command": {
+      "description": "Runs a custom command bean (ref) around its commands.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ref": {
+              "$ref": "#/$defs/scalar"
+            },
+            "commands": {
+              "$ref": "#/$defs/commands"
+            }
+          },
+          "required": ["ref"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "scriptWithTypeOrEmpty": {
+      "description": "A script: written as a string, or as { language, expr }.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expr": {
+              "$ref": "#/$defs/scalar"
+            },
+            "language": {
+              "$ref": "#/$defs/scalar"
+            },
+            "type": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

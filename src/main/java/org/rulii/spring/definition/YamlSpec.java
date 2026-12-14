@@ -121,6 +121,9 @@ final class YamlSpec {
     /** The key a flow body is written under. */
     static final String COMMANDS_KEY = "commands";
 
+    /** The top-level key a JSON file names its schema with, for editors; ignored. */
+    static final String SCHEMA = "$schema";
+
     /** Top-level keys of a file. */
     static final String SCRIPTING = "scripting", DEFAULTS = "defaults", IMPORTS = "imports", RULES = "rules",
             VALIDATION_RULES = "validationRules", VALIDATORS = "validators", RULESETS = "rulesets", RULEFLOWS = "ruleflows";
@@ -203,7 +206,8 @@ final class YamlSpec {
             switch (type) {
                 case "min", "decimalMin", "durationMin" -> element.required("min");
                 case "max", "decimalMax", "durationMax" -> element.required("max");
-                case "size", "codePointLength" -> element.required("min", "max");
+                case "size" -> element.required("min", "max");
+                case "codePointLength" -> element.required("min", "max").allowed("normalization", "NFC", "NFD", "NFKC", "NFKD");
                 case "digits" -> element.required("maxIntegerDigits", "maxFractionDigits");
                 case "pattern" -> element.required("pattern").defaultValue("caseSensitive", "true");
                 case "assertEquals", "assertNotEquals" -> element.required("value");
@@ -211,6 +215,10 @@ final class YamlSpec {
                 case "endsWith" -> element.children(item("suffix"), "suffixes");
                 case "in" -> element.children(item("item"), "items");
                 case "normalized" -> element.allowed("form", "NFC", "NFD", "NFKC", "NFKD");
+                case "uuid" -> element.allowed("letterCase", "LOWER_CASE", "UPPER_CASE", "INSENSITIVE");
+                case "mod11Check" -> element.allowed("processingDirection", "RIGHT_TO_LEFT", "LEFT_TO_RIGHT");
+                case "ean" -> element.allowed("type", "EAN13", "EAN8");
+                case "isbn" -> element.allowed("type", "ISBN_10", "ISBN_13", "ANY");
                 default -> { }
             }
             result.put(type, element);

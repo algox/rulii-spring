@@ -45,6 +45,7 @@
         <spring.boot.starter.test.version>4.1.1</spring.boot.starter.test.version>
         <rulii.bean.validation.version>1.1.0</rulii.bean.validation.version>
         <hibernate.validator.version>9.0.1.Final</hibernate.validator.version>
+        <json.schema.validator.version>3.0.8</json.schema.validator.version>
 
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
@@ -150,6 +151,14 @@
             <groupId>org.hibernate.validator</groupId>
             <artifactId>hibernate-validator</artifactId>
             <version>${hibernate.validator.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- In tests only, to check rule files against rulii-spring.schema.json. -->
+        <dependency>
+            <groupId>com.networknt</groupId>
+            <artifactId>json-schema-validator</artifactId>
+            <version>${json.schema.validator.version}</version>
             <scope>test</scope>
         </dependency>
 

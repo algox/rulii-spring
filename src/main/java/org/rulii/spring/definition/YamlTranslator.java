@@ -99,6 +99,7 @@ final class YamlTranslator {
             String key = key(tuple, seen);
             Node value = tuple.getValueNode();
             switch (key) {
+                case YamlSpec.SCHEMA -> scalar(value, key); // for editors: read as a plain value, then ignored
                 case YamlSpec.SCRIPTING -> root.addChild(element(YamlSpec.SCRIPTING_SPEC, key, value, root));
                 case YamlSpec.DEFAULTS -> root.addChild(element(YamlSpec.DEFAULTS_SPEC, key, value, root));
                 case YamlSpec.IMPORTS -> {

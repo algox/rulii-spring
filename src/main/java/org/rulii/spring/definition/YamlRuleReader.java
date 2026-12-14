@@ -54,6 +54,10 @@ import java.util.function.Function;
  * <p>Needs SnakeYAML on the classpath (Spring Boot applications have it). The file is only ever read
  * as data: SnakeYAML composes a node tree and no Java object is built from it.</p>
  *
+ * <p>Editors can check a file against {@code rulii-spring.schema.json}, shipped beside this class and
+ * published at {@code https://www.rulii.org/spring/rulii-spring.schema.json}. A top-level
+ * {@code $schema} key naming it is ignored.</p>
+ *
  * @author Max Arulananthan
  * @since 2.4
  */
