@@ -1,0 +1,3 @@
+rules:
+  - name: YamlDeclaredPositiveRule
+    given: "#ctx.value > 0"

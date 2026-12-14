@@ -1,0 +1,4 @@
+# Only a pattern reaches this file; a folder scan reads the folder's own files.
+rules:
+  - name: YamlNestedRule
+    given: "#ctx.value > 100"

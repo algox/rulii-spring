@@ -1,0 +1,5 @@
+{
+  "rules": [
+    { "name": "JsonDeclaredRule", "given": "#ctx.value > 10" }
+  ]
+}

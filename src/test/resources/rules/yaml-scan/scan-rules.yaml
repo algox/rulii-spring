@@ -1,0 +1,11 @@
+# @RuleScan(yamlLocations) tests: a folder scan loads this file, scan-more.yml and scan-json.json.
+rules:
+  - name: YamlDeclaredAgeRule
+    description: Passes when age is 18 or above
+    given: "#ctx.age >= 18"
+
+rulesets:
+  - name: YamlDeclaredRuleSet
+    rules:
+      - beanRef: YamlDeclaredAgeRule
+      - beanRef: YamlDeclaredPositiveRule

@@ -65,13 +65,14 @@ import java.util.Set;
  *
  * <p>Importing this class directly via {@code @Import(RuleRegistrar.class)} (without
  * {@code @RuleScan}) behaves like a bare {@code @RuleScan}: the importing class's own
- * package is scanned and no XML locations are loaded.
+ * package is scanned and no XML or YAML locations are loaded.
  *
  * @author Max Arulananthan
  * @since 1.0
  */
 public class RuleRegistrar implements ImportBeanDefinitionRegistrar, EnvironmentAware, ResourceLoaderAware {
     private static final Logger LOGGER = LoggerFactory.getLogger(RuleRegistrar.class);
+    private static final String SNAKEYAML_CLASS = "org.yaml.snakeyaml.Yaml";
 
     private Environment environment;
     private ResourceLoader resourceLoader;
@@ -120,16 +121,22 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
 
         String[] xmlLocations = getAttributes(attributes, "xmlLocations");
         if (xmlLocations == null) xmlLocations = new String[0];
+        String[] yamlLocations = getAttributes(attributes, "yamlLocations");
+        if (yamlLocations == null) yamlLocations = new String[0];
 
         // 1. Class-based rules are registered first (scanBasePackages takes priority)
-        String[] rulePackages = getPackageNamesForScanning(getAttributes(attributes, "scanBasePackages"), xmlLocations, importingClassMetadata.getClassName());
+        String[] rulePackages = getPackageNamesForScanning(getAttributes(attributes, "scanBasePackages"),
+                xmlLocations.length > 0 || yamlLocations.length > 0, importingClassMetadata.getClassName());
         int count = registerRules(rulePackages, registry);
 
         // 2. XML-declared rules are loaded afterwards
         List<String> xmlFiles = loadXmlContexts(xmlLocations, registry);
 
+        // 3. Then YAML and JSON rule files
+        List<String> yamlFiles = loadYamlFiles(yamlLocations, registry);
+
         // Register the Meta-Info
-        registerMetaInfo(rulePackages, xmlLocations, xmlFiles, count, registry);
+        registerMetaInfo(rulePackages, xmlLocations, xmlFiles, yamlLocations, yamlFiles, count, registry);
         // Marker disables RuleConfig's auto-scan fallback
         registerScanMarker(registry);
     }
@@ -291,7 +298,7 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
                 }
 
                 for (Resource resource : resources) {
-                    String label = labelFor(location, resource);
+                    String label = labelFor(location, explicitFile, resource);
                     LOGGER.info("Loading XML rule context [" + label + "]");
                     // Folder scans resolve to absolute file or jar URLs; the label keeps the
                     // location as the application wrote it, so sources are stable across machines.
@@ -308,17 +315,87 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
     }
 
     /**
-     * The label a loaded file is known by in {@link XmlSource#location()} and
-     * {@link RuleRegistrarMetaInfo#xmlFiles()}: the location itself for an explicit file, the
-     * folder plus file name for a folder scan, and the resource's default label for a pattern.
+     * Loads YAML and JSON rule files from each of the given locations into the registry.
      *
-     * @param location the location as declared on {@code @RuleScan}
-     * @param resource one file it resolved to
+     * <p>The locations take the same three forms as {@code xmlLocations}: a folder loads every
+     * {@code .yaml}, {@code .yml} and {@code .json} file directly inside it, a file is loaded
+     * (and must exist and be one of those), and a pattern is used as written, with matched
+     * files of other kinds skipped.</p>
+     *
+     * <p>The files are read by {@link org.rulii.spring.definition.YamlRuleReader}, which needs
+     * SnakeYAML. It is only touched here, when YAML locations are declared, so applications
+     * without SnakeYAML that use classes or XML never load it.</p>
+     *
+     * @param yamlLocations YAML locations declared on {@code @RuleScan}
+     * @param registry      the registry to load bean definitions into
+     * @return the labels of the files loaded, in load order
+     */
+    private List<String> loadYamlFiles(String[] yamlLocations, BeanDefinitionRegistry registry) {
+        List<String> loaded = new ArrayList<>();
+        if (yamlLocations.length == 0) return loaded;
+
+        if (!ClassUtils.isPresent(SNAKEYAML_CLASS, getResourceLoader().getClassLoader())) {
+            throw new UnrulyException("@RuleScan(yamlLocations) needs SnakeYAML (org.yaml:snakeyaml) on the classpath;"
+                    + " Spring Boot applications already have it.");
+        }
+
+        ResourcePatternResolver resolver = ResourcePatternUtils.getResourcePatternResolver(getResourceLoader());
+
+        for (String location : yamlLocations) {
+            boolean pattern = location.contains("*");
+            boolean explicitFile = !pattern && YamlRuleFiles.isRuleFile(location);
+
+            try {
+                if (!pattern && !explicitFile && !location.endsWith("/")) {
+                    Resource single = getResourceLoader().getResource(location);
+                    if (single.exists() && single.isReadable()) {
+                        throw new UnrulyException("[" + location + "] is not a YAML or JSON rule file: yamlLocations"
+                                + " loads .yaml, .yml and .json files" + (location.endsWith(".xml") ? "; use xmlLocations for XML." : "."));
+                    }
+                }
+
+                Resource[] resources = resolver.getResources(explicitFile ? location : toFolderPattern(location, "*"));
+
+                if (explicitFile && (resources.length == 0 || !resources[0].exists())) {
+                    throw new UnrulyException("YAML rule file not found [" + location + "]");
+                }
+
+                boolean found = false;
+                for (Resource resource : resources) {
+                    if (!YamlRuleFiles.isRuleFile(resource.getFilename())) {
+                        if (LOGGER.isDebugEnabled()) LOGGER.debug("Skipping [" + resource.getDescription() + "]: not a YAML or JSON file.");
+                        continue;
+                    }
+
+                    String label = labelFor(location, explicitFile, resource);
+                    LOGGER.info("Loading YAML rule file [" + label + "]");
+                    YamlRuleFiles.load(resource, label, registry, getResourceLoader());
+                    loaded.add(label);
+                    found = true;
+                }
+
+                if (!found) LOGGER.warn("No YAML or JSON rule files found at location [" + location + "]");
+            } catch (IOException e) {
+                throw new UnrulyException("Failed to resolve YAML rule files at location [" + location + "]", e);
+            }
+        }
+
+        return loaded;
+    }
+
+    /**
+     * The label a loaded file is known by in its source and in {@link RuleRegistrarMetaInfo}:
+     * the location itself for an explicit file, the folder plus file name for a folder scan,
+     * and the resource's default label for a pattern.
+     *
+     * @param location     the location as declared on {@code @RuleScan}
+     * @param explicitFile whether the location names one file
+     * @param resource     one file it resolved to
      * @return a stable, readable label
      */
-    private String labelFor(String location, Resource resource) {
+    private String labelFor(String location, boolean explicitFile, Resource resource) {
         if (location.contains("*")) return XmlSource.location(resource);
-        if (location.endsWith(".xml")) return location;
+        if (explicitFile) return location;
         return (location.endsWith("/") ? location : location + "/") + resource.getFilename();
     }
 
@@ -337,6 +414,20 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
      */
     private String toResourcePattern(String location) {
         if (location.endsWith(".xml") || location.contains("*")) return location;
+        return toFolderPattern(location, "*.xml");
+    }
+
+    /**
+     * Turns a folder location into a pattern for the files directly inside it. A pattern
+     * (containing {@code *}) is returned as written; a {@code classpath:} prefix is upgraded
+     * to {@code classpath*:}.
+     *
+     * @param location    a folder location, or a pattern
+     * @param filePattern the file name pattern to append, such as {@code *.xml}
+     * @return the resource pattern to resolve
+     */
+    private String toFolderPattern(String location, String filePattern) {
+        if (location.contains("*")) return location;
 
         String folder = location.endsWith("/") ? location : location + "/";
 
@@ -345,7 +436,7 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
                     + folder.substring(ResourceLoader.CLASSPATH_URL_PREFIX.length());
         }
 
-        return folder + "*.xml";
+        return folder + filePattern;
     }
 
     /**
@@ -358,15 +449,20 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
      *
      * @param rulePackages an array of strings representing the packages to scan for rule classes
      * @param xmlLocations an array of locations from which XML context files were loaded
-     * @param xmlFiles     the XML files those locations resolved to, as resource descriptions
-     * @param ruleCount    the total number of rules successfully registered
-     * @param registry     the BeanDefinitionRegistry where the meta information will be registered
+     * @param xmlFiles      the XML files those locations resolved to, as resource descriptions
+     * @param yamlLocations an array of locations from which YAML and JSON rule files were loaded
+     * @param yamlFiles     the YAML and JSON files those locations resolved to
+     * @param ruleCount     the total number of rules successfully registered
+     * @param registry      the BeanDefinitionRegistry where the meta information will be registered
      */
-    private void registerMetaInfo(String[] rulePackages, String[] xmlLocations, List<String> xmlFiles, int ruleCount,
+    private void registerMetaInfo(String[] rulePackages, String[] xmlLocations, List<String> xmlFiles,
+                                  String[] yamlLocations, List<String> yamlFiles, int ruleCount,
                                   BeanDefinitionRegistry registry) {
         List<String> packages = Arrays.asList(rulePackages);
         List<String> locations = Arrays.asList(xmlLocations);
         List<String> files = xmlFiles;
+        List<String> yamlLocationList = Arrays.asList(yamlLocations);
+        List<String> yamlFileList = yamlFiles;
 
         if (registry.containsBeanDefinition(BeanNames.RULE_SCAN_META_INFO)) {
             BeanDefinition existing = registry.getBeanDefinition(BeanNames.RULE_SCAN_META_INFO);
@@ -376,7 +472,9 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
                 packages = merge(getStringListArg(existing, 0), packages);
                 locations = merge(getStringListArg(existing, 1), locations);
                 files = merge(getStringListArg(existing, 2), files);
-                ruleCount += getIntArg(existing, 3);
+                yamlLocationList = merge(getStringListArg(existing, 3), yamlLocationList);
+                yamlFileList = merge(getStringListArg(existing, 4), yamlFileList);
+                ruleCount += getIntArg(existing, 5);
                 registry.removeBeanDefinition(BeanNames.RULE_SCAN_META_INFO);
             }
         }
@@ -385,6 +483,8 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
         builder.addConstructorArgValue(packages);
         builder.addConstructorArgValue(locations);
         builder.addConstructorArgValue(files);
+        builder.addConstructorArgValue(yamlLocationList);
+        builder.addConstructorArgValue(yamlFileList);
         builder.addConstructorArgValue(ruleCount);
         registry.registerBeanDefinition(BeanNames.RULE_SCAN_META_INFO, builder.getBeanDefinition());
     }
@@ -433,17 +533,18 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
      * Get the package names for scanning based on the provided rule bean packages and import class name.
      *
      * <p>Declared {@code scanBasePackages} always win. When they are absent, the fallback to the
-     * importing class's own package applies only if {@code xmlLocations} is also empty - an
-     * {@code xmlLocations}-only {@code @RuleScan} is XML-only and performs no class scan.
+     * importing class's own package applies only if no file locations are declared - an
+     * {@code @RuleScan} with only {@code xmlLocations} and/or {@code yamlLocations} loads files
+     * only and performs no class scan.
      *
      * @param ruleBeanPackages an array of strings representing the rule bean packages
-     * @param xmlLocations the XML locations declared on the annotation
+     * @param hasFileLocations whether XML or YAML locations are declared on the annotation
      * @param importClassName the class name used for import
-     * @return an array of strings representing the package names for scanning; empty for XML-only scans
+     * @return an array of strings representing the package names for scanning; empty for file-only scans
      */
-    private String[] getPackageNamesForScanning(String[] ruleBeanPackages, String[] xmlLocations, String importClassName) {
+    private String[] getPackageNamesForScanning(String[] ruleBeanPackages, boolean hasFileLocations, String importClassName) {
         if (ruleBeanPackages != null && ruleBeanPackages.length > 0) return ruleBeanPackages;
-        if (xmlLocations.length > 0) return new String[] {};
+        if (hasFileLocations) return new String[] {};
 
         Class<?> importClass = getClass(importClassName);
 

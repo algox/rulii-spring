@@ -63,6 +63,31 @@ class RuleRegistrarMetaInfoTest {
     }
 
     @Test
+    void earlierConstructorsLeaveTheYamlListsEmpty() {
+        RuleRegistrarMetaInfo threeArgs = new RuleRegistrarMetaInfo(List.of("com.example"), List.of("classpath:rules/"), 3);
+        RuleRegistrarMetaInfo fourArgs = new RuleRegistrarMetaInfo(List.of("com.example"), List.of("classpath:rules/"),
+                List.of("classpath:rules/a.xml"), 3);
+
+        assertTrue(threeArgs.yamlLocations().isEmpty());
+        assertTrue(threeArgs.yamlFiles().isEmpty());
+        assertTrue(fourArgs.yamlLocations().isEmpty());
+        assertTrue(fourArgs.yamlFiles().isEmpty());
+        assertEquals(List.of("classpath:rules/a.xml"), fourArgs.xmlFiles());
+        assertEquals(3, fourArgs.ruleCount());
+    }
+
+    @Test
+    void yamlListsAreCopiedAndUnmodifiable() {
+        List<String> yamlFiles = new ArrayList<>(List.of("classpath:rules/a.yaml"));
+        RuleRegistrarMetaInfo metaInfo = new RuleRegistrarMetaInfo(List.of(), List.of(), List.of(),
+                List.of("classpath:rules/"), yamlFiles, 0);
+
+        yamlFiles.add("classpath:rules/injected.yaml");
+        assertEquals(List.of("classpath:rules/a.yaml"), metaInfo.yamlFiles());
+        assertThrows(UnsupportedOperationException.class, () -> metaInfo.yamlLocations().add("hacked"));
+    }
+
+    @Test
     void constructorTakesDefensiveCopies() {
         List<String> packages = new ArrayList<>(List.of("com.example"));
         RuleRegistrarMetaInfo metaInfo = new RuleRegistrarMetaInfo(packages, new ArrayList<>(), 1);

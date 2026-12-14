@@ -1,0 +1,7 @@
+# Refers to a class rule (XmlScanRule1) and an XML rule (XmlDeclaredAgeRule).
+rulesets:
+  - name: MixedRuleSet
+    rules:
+      - beanRef: XmlScanRule1
+      - beanRef: XmlDeclaredAgeRule
+      - rule: { name: MixedInlineRule, given: "#ctx.value < 1000" }

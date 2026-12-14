@@ -84,6 +84,9 @@ public class RuleBeanDefinitionRegistryPostProcessor implements BeanDefinitionRe
         BeanDefinitionBuilder builder = BeanDefinitionBuilder.genericBeanDefinition(RuleRegistrarMetaInfo.class);
         builder.addConstructorArgValue(List.copyOf(basePackages));
         builder.addConstructorArgValue(List.of());
+        builder.addConstructorArgValue(List.of());
+        builder.addConstructorArgValue(List.of());
+        builder.addConstructorArgValue(List.of());
         builder.addConstructorArgValue(count);
         registry.registerBeanDefinition(BeanNames.RULE_SCAN_META_INFO, builder.getBeanDefinition());
     }

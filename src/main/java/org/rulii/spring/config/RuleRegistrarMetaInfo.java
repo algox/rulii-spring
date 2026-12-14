@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * Represents meta information about the rules registered within a rule registrar.
- * Contains the rule packages, XML locations, and the total count of rules registered.
+ * Contains the rule packages, the XML and YAML locations and files, and the count of rule classes registered.
  *
  * <p>A single instance of this record is registered as a Spring bean by {@link RuleRegistrar}
  * after rule scanning completes. It can be injected into application components to inspect
@@ -32,21 +32,39 @@ import java.util.List;
  *
  * @param rulePackages the packages that were scanned for {@code @Rule}-annotated classes
  * @param xmlLocations the locations declared on {@code @RuleScan(xmlLocations)}, as written
- * @param xmlFiles     the XML files those locations resolved to and that were loaded, in load
- *                     order, as resource descriptions (since 2.1)
- * @param ruleCount    the total number of rules successfully registered during scanning
+ * @param xmlFiles      the XML files those locations resolved to and that were loaded, in load
+ *                      order, as resource descriptions (since 2.1)
+ * @param yamlLocations the locations declared on {@code @RuleScan(yamlLocations)}, as written (since 2.4)
+ * @param yamlFiles     the YAML and JSON files those locations resolved to and that were loaded,
+ *                      in load order (since 2.4)
+ * @param ruleCount     the number of {@code @Rule} classes registered by the class scan
  *
  * @author Max Arulananthan
  * @since 1.0
  *
  */
 public record RuleRegistrarMetaInfo(List<String> rulePackages, List<String> xmlLocations, List<String> xmlFiles,
-                                    int ruleCount) {
+                                    List<String> yamlLocations, List<String> yamlFiles, int ruleCount) {
 
     public RuleRegistrarMetaInfo {
         rulePackages = List.copyOf(rulePackages);
         xmlLocations = List.copyOf(xmlLocations);
         xmlFiles = List.copyOf(xmlFiles);
+        yamlLocations = List.copyOf(yamlLocations);
+        yamlFiles = List.copyOf(yamlFiles);
+    }
+
+    /**
+     * Creates meta info without YAML locations (2.1 to 2.3 shape).
+     *
+     * @param rulePackages the scanned packages
+     * @param xmlLocations the declared XML locations
+     * @param xmlFiles     the XML files loaded
+     * @param ruleCount    the number of rules registered
+     */
+    public RuleRegistrarMetaInfo(List<String> rulePackages, List<String> xmlLocations, List<String> xmlFiles,
+                                 int ruleCount) {
+        this(rulePackages, xmlLocations, xmlFiles, List.of(), List.of(), ruleCount);
     }
 
     /**
@@ -57,6 +75,6 @@ public record RuleRegistrarMetaInfo(List<String> rulePackages, List<String> xmlL
      * @param ruleCount    the number of rules registered
      */
     public RuleRegistrarMetaInfo(List<String> rulePackages, List<String> xmlLocations, int ruleCount) {
-        this(rulePackages, xmlLocations, List.of(), ruleCount);
+        this(rulePackages, xmlLocations, List.of(), List.of(), List.of(), ruleCount);
     }
 }

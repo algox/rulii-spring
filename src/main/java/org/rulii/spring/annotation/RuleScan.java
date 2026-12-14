@@ -28,13 +28,15 @@ import java.lang.annotation.*;
  *
  * <p>The scan runs in one of three modes, depending on which attributes are set:
  * <ul>
- *   <li><b>Neither attribute</b> — the package of the annotated class is scanned for
+ *   <li><b>No attribute</b> — the package of the annotated class is scanned for
  *       {@code @Rule} classes (mirroring {@code @ComponentScan} semantics)</li>
  *   <li><b>{@link #scanBasePackages()}</b> — the declared packages are scanned;
- *       any {@link #xmlLocations()} are loaded afterwards</li>
- *   <li><b>{@link #xmlLocations()} only</b> — XML-only: the declared locations are
- *       loaded and <em>no</em> class scanning is performed</li>
+ *       any {@link #xmlLocations()} and {@link #yamlLocations()} are loaded afterwards</li>
+ *   <li><b>{@link #xmlLocations()} or {@link #yamlLocations()} only</b> — files only: the
+ *       declared locations are loaded and <em>no</em> class scanning is performed</li>
  * </ul>
+ *
+ * <p>Classes are registered first, then XML files, then YAML and JSON files.</p>
  *
  * @author Max Arulananthan
  * @since 1.0
@@ -79,6 +81,33 @@ public @interface RuleScan {
      * @return an array of locations to load XML rule context files from
      */
     String[] xmlLocations() default {};
+
+    /**
+     * Resource locations of YAML and JSON rule files ({@code .yaml}, {@code .yml} or
+     * {@code .json}). Each entry may take one of three forms:
+     *
+     * <ul>
+     *   <li><b>Folder</b> (e.g. {@code "classpath:rules/pricing/"}) — every {@code .yaml},
+     *       {@code .yml} and {@code .json} file directly inside it is loaded; a
+     *       {@code classpath:} prefix is upgraded to {@code classpath*:} as for XML</li>
+     *   <li><b>File</b> (e.g. {@code "classpath:rules/pricing/pricing-rules.yaml"}) —
+     *       that file is loaded; startup fails if it does not exist or is not a YAML or
+     *       JSON file</li>
+     *   <li><b>Pattern</b> (e.g. {@code "classpath*:rules/**&#47;*-rules.yaml"}) —
+     *       used as-is; matched files that are not YAML or JSON are skipped</li>
+     * </ul>
+     *
+     * <p>Files are read by {@link org.rulii.spring.definition.YamlRuleReader}, which needs
+     * SnakeYAML ({@code org.yaml:snakeyaml}) on the classpath. Spring Boot applications
+     * have it; startup fails with a clear message when it is missing.
+     *
+     * <p>Declaring only {@code yamlLocations} (with no {@code scanBasePackages}) loads
+     * files only: no class scanning is performed.
+     *
+     * @return an array of locations to load YAML and JSON rule files from
+     * @since 2.4
+     */
+    String[] yamlLocations() default {};
 }
 
 
