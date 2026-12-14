@@ -1,0 +1,3 @@
+# Twin of rules/expr-error/missing-value-source-test.xml: no binding or expr must fail.
+validators:
+  - notNull: { name: NoSourceRule }

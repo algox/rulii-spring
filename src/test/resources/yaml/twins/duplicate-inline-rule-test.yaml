@@ -1,0 +1,19 @@
+# Twin of rules/duplicate-inline-rule-test.xml: must fail on the second DuplicateInlineRule.
+scripting:
+  defaultLanguage: el
+
+rulesets:
+  - name: FirstRuleSet
+    description: Declares the original DuplicateInlineRule
+    rules:
+      - rule:
+          name: DuplicateInlineRule
+          description: Passes when age >= 18
+          given: "#ctx.age >= 18"
+  - name: SecondRuleSet
+    description: Collides with FirstRuleSet's inline rule name
+    rules:
+      - rule:
+          name: DuplicateInlineRule
+          description: Different logic under the same name
+          given: "#ctx.age >= 21"

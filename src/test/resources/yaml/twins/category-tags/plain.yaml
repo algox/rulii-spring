@@ -1,0 +1,4 @@
+# Twin of rules/category-tags/plain.xml: no defaults here.
+rules:
+  - name: PlainXmlRule
+    given: "#ctx.total > 1"

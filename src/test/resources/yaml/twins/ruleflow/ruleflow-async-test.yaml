@@ -1,0 +1,30 @@
+# Twin of rules/ruleflow/ruleflow-async-test.xml.
+scripting:
+  defaultLanguage: el
+
+ruleflows:
+  # launched asynchronously by AsyncFlow
+  - name: SquareFlow
+    description: Squares the bound value
+    params: { name: v, type: java.lang.Integer }
+    commands:
+      - apply: { as: sq, expr: "#ctx.v * #ctx.v" }
+    returning: "#ctx.sq"
+
+  - name: AsyncFlow
+    description: Async execution, continuation, and awaits
+    params: { name: v, type: java.lang.Integer }
+    commands:
+      - asyncRun: { beanRef: SquareFlow, as: f1 }
+      - await: { name: f1, timeout: 10, unit: seconds }
+      - asyncRun:
+          beanRef: SquareFlow
+          as: f2
+          contextMode: shared
+          thenRun:
+            result: squared
+            commands:
+              - execute: "#ctx.continued = #ctx.squared"
+      - awaitAll: { names: [f1, f2], timeout: 10, unit: seconds }
+      - apply: { as: total, expr: "#ctx.f1.get() + #ctx.f2.get()" }
+    returning: "#ctx.total"

@@ -37,7 +37,8 @@ final class YamlSchemaGenerator {
     static final String SCHEMA_RESOURCE = "/org/rulii/spring/definition/rulii-spring.schema.json";
     static final String SCHEMA_ID = "https://www.rulii.org/spring/rulii-spring.schema.json";
 
-    private static final String YAML_BOOLEAN = "^(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)$";
+    /** YAML 1.1's booleans, which SnakeYAML reads, and XML Schema's 1 and 0. */
+    private static final String YAML_BOOLEAN = "^(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|1|0)$";
 
     /** Hover text for the top-level keys. */
     private static final Map<String, String> KEY_DESCRIPTIONS = new LinkedHashMap<>();
@@ -94,7 +95,8 @@ final class YamlSchemaGenerator {
     private String write() {
         defs.put("scalar", map("type", List.of("string", "number", "boolean")));
         defs.put("placeholder", map("type", "string", "pattern", "^\\$\\{[^}]+\\}$"));
-        defs.put("boolean", map("anyOf", List.of(map("type", "boolean"), map("type", "string", "pattern", YAML_BOOLEAN))));
+        defs.put("boolean", map("anyOf", List.of(map("type", "boolean"), map("enum", List.of(0, 1)),
+                map("type", "string", "pattern", YAML_BOOLEAN))));
         defs.put("integer", map("anyOf", List.of(map("type", "integer"), map("type", "string", "pattern", "^\\s*-?\\d+\\s*$"))));
 
         Map<String, Object> properties = new LinkedHashMap<>();

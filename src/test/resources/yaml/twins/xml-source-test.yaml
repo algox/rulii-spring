@@ -1,0 +1,36 @@
+# Twin of rules/xml-source-test.xml. plainBean lives in an imported XML file.
+# YamlTwinParityTest checks the line each definition records against this file.
+imports: beans/xml-source-beans.xml
+
+scripting:
+  defaultLanguage: el
+
+rules:
+  - name: SourceRule
+    given: "#ctx.age >= 18"
+  - name: MultiLineRule
+    description: Declared across several lines
+    given: "#ctx.age >= 21"
+
+validationRules:
+  - { name: SourceValidationRule, errorCode: E1, given: "#ctx.value > 0" }
+
+validators:
+  - notNull: { name: SourceNotNullRule, binding: value }
+
+rulesets:
+  - name: SourceRuleSet
+    rules:
+      - rule: { name: SourceInlineRule, given: "true" }
+      - validationRule: { name: SourceInlineValidationRule, errorCode: E2, given: "true" }
+      - notBlank: { name: SourceInlineNotBlankRule, binding: name }
+      - classRef:
+          class: org.rulii.spring.test.rules.reftest.RangeCheckRule
+          args:
+            - { value: "10", type: int }
+            - { value: "100", type: int }
+
+ruleflows:
+  - name: SourceFlow
+    commands:
+      - bind: { name: x, value: "1" }

@@ -1,0 +1,4 @@
+# Twin of rules/expr-error/empty-given-test.xml: an empty given must fail.
+rules:
+  - name: EmptyGivenRule
+    given: ""

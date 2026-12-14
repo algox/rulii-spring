@@ -1,0 +1,3 @@
+# Twin of rules/lang-scope/lang-scope-a.xml: a default language and no rules; it applies to this file only.
+scripting:
+  defaultLanguage: bogusLang

@@ -1,0 +1,12 @@
+# Twin of rules/xsd-boolean-test.xml: 1 and 0 are booleans too, as in the XML schema.
+validators:
+  - pattern: { name: StrictCodeRule, binding: code, pattern: "[a-z]+", caseSensitive: 1 }
+
+rulesets:
+  - name: RequiredParamRuleSet
+    description: Declares a required param via 1
+    validating: 1
+    params:
+      - { name: amount, type: java.lang.Integer, required: 1 }
+    rules:
+      - rule: { name: AlwaysPassRule, given: "1 == 1" }

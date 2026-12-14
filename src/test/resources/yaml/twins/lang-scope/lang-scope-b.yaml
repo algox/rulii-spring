@@ -1,0 +1,5 @@
+# Twin of rules/lang-scope/lang-scope-b.xml: no scripting key, so the default el applies.
+rules:
+  - name: LangScopeRule
+    description: Passes when age >= 18
+    given: "#ctx.age >= 18"

@@ -1,0 +1,29 @@
+# Twin of rules/validation-rule-test.xml.
+scripting:
+  defaultLanguage: el
+
+validationRules:
+  # binding age
+  - name: MinAgeRule
+    description: Age must be zero or greater
+    errorCode: INVALID_AGE
+    severity: ERROR
+    errorMessage: Age must be >= 0
+    defaultMessage: Invalid age value
+    given: "#ctx.age >= 0"
+
+  # binding name, possibly null
+  - name: RequiredNameRule
+    description: Name is a required field
+    errorCode: NAME_REQUIRED
+    severity: FATAL
+    errorMessage: Name is required
+    defaultMessage: Name must be provided
+    given: "#ctx.name != null"
+
+  # binding age
+  - name: MaxAgeRule
+    description: Age must not exceed 150
+    errorCode: MAX_AGE_EXCEEDED
+    severity: WARNING
+    given: "#ctx.age <= 150"

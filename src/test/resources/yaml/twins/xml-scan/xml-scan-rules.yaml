@@ -1,0 +1,16 @@
+# Twin of rules/xml-scan/xml-scan-rules.xml.
+rules:
+  # binding age
+  - name: XmlDeclaredAgeRule
+    description: Passes when age is 18 or above
+    given: "#ctx.age >= 18"
+  # binding value
+  - name: XmlDeclaredPositiveRule
+    description: Passes when value is positive
+    given: "#ctx.value > 0"
+
+rulesets:
+  - name: XmlDeclaredRuleSet
+    description: RuleSet declared in XML
+    rules:
+      - rule: { name: XmlInlineAdultCheck, given: "#ctx.age >= 18" }

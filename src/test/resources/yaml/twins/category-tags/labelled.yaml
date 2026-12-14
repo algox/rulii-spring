@@ -1,0 +1,36 @@
+# Twin of rules/category-tags/labelled.xml.
+defaults:
+  category: Pricing
+  # the same string as the XML (a YAML list, [xml, pricing], gives the same tags once built)
+  tags: xml, pricing
+
+rules:
+  - name: DefaultLabelledRule
+    description: Uses the file defaults
+    given: "#ctx.total > 1"
+  - name: OverriddenRule
+    category: " Fraud / Scoring "
+    tags: "fraud, pricing ,, "
+    given: "#ctx.total > 1"
+
+validationRules:
+  - name: LabelledValidation
+    errorCode: E1
+    category: Checks
+    given: "#ctx.total > 1"
+
+validators:
+  - notNull: { name: LabelledNotNull, binding: person, tags: required }
+
+rulesets:
+  - name: LabelledSet
+    category: Pricing/Sets
+    tags: set
+    rules:
+      - rule: { name: InlineLabelled, given: "#ctx.total > 1" }
+
+ruleflows:
+  - name: LabelledFlow
+    tags: flow
+    commands:
+      - apply: { as: doubledTotal, expr: "#ctx.total * 2" }

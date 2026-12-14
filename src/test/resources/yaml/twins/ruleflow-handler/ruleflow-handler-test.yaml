@@ -1,0 +1,35 @@
+# Twin of rules/ruleflow-handler/ruleflow-handler-test.xml.
+scripting:
+  defaultLanguage: el
+
+ruleflows:
+  # the flow-level handler recovers the failed step; the next top-level step runs
+  - name: HandlerContinueFlow
+    commands:
+      - execute: "#ctx.noSuchBinding.explode()"
+      - execute: "#ctx.after = true"
+    onException:
+      exception: java.lang.Exception
+      commands:
+        - execute: "#ctx.handled = true"
+
+  # exit in the handler stops the flow
+  - name: HandlerExitFlow
+    commands:
+      - execute: "#ctx.noSuchBinding.explode()"
+      - execute: "#ctx.after = true"
+    onException:
+      - execute: "#ctx.handled = true"
+      - exit
+
+  # a failure inside a container abandons the rest of it; the flow resumes after it
+  - name: HandlerContainerFlow
+    commands:
+      - scope:
+          name: work
+          commands:
+            - execute: "#ctx.noSuchBinding.explode()"
+            - execute: "#ctx.inner = true"
+      - execute: "#ctx.after = true"
+    onException:
+      - execute: "#ctx.handled = true"

@@ -1,0 +1,5 @@
+# Twin of rules/expr-error/items-only-test.xml: items but no binding or expr must fail.
+validators:
+  - in:
+      name: ColorsRule
+      items: [RED, BLUE]

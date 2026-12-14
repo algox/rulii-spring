@@ -1,0 +1,19 @@
+# Twin of rules/ruleflow-container-test.xml.
+scripting:
+  defaultLanguage: el
+
+ruleflows:
+  - name: ContainerFlow
+    description: Custom container and leaf commands
+    commands:
+      # a leaf custom command: no body
+      - command: markerCommand
+      # a container custom command: RepeatCommand runs its body N times
+      - command:
+          ref: repeatCommand
+          commands:
+            - execute: "#ctx.count = #ctx.count + 1"
+            - when:
+                condition: "#ctx.count == 2"
+                then:
+                  - execute: "#ctx.sawTwo = true"

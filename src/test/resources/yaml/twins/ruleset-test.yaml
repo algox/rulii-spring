@@ -1,0 +1,48 @@
+# Twin of rules/ruleset-test.xml.
+scripting:
+  defaultLanguage: el
+
+rules:
+  - name: AdultCheckRule
+    description: Passes when age >= 18
+    given: "#ctx.age >= 18"
+  - name: PositiveCountRule
+    description: Passes when count > 0
+    given: "#ctx.count > 0"
+
+validators:
+  - notNull: { name: ValueRequiredRule, binding: value }
+
+rulesets:
+  - name: BasicRuleSet
+    description: Wraps two standalone rules
+    rules:
+      - beanRef: AdultCheckRule
+      - beanRef: PositiveCountRule
+
+  # order is required; maxItems is optional
+  - name: ParameterizedRuleSet
+    description: Demonstrates input parameter declarations
+    params:
+      - { name: order, type: java.lang.String, description: The order to check }
+      - { name: maxItems, type: java.lang.Integer, required: no }
+    rules:
+      - rule: { name: OrderNotEmptyRule, given: "#ctx.order.length() > 0" }
+
+  # every lifecycle hook; bindings value, count
+  - name: LifecycleRuleSet
+    description: Exercises all lifecycle hooks
+    preCondition: "#ctx.value > 0"
+    initializer: "'init'"
+    rules:
+      - rule: { name: LifecycleInlineRule, given: "#ctx.value > 5" }
+    stopCondition: "#ctx.count > 100"
+    finalizer: "'fin'"
+
+  # validating and a finalizer compose
+  - name: ValidatingFinalizerRuleSet
+    description: validating and finalizer compose
+    validating: yes
+    rules:
+      - beanRef: ValueRequiredRule
+    finalizer: "#ctx.setValue('finalized', true)"

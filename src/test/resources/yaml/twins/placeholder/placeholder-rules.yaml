@@ -1,0 +1,14 @@
+# Twin of rules/placeholder/placeholder-rules.xml.
+scripting:
+  defaultLanguage: el
+
+rules:
+  - name: MinTotalRule
+    description: Threshold comes from configuration
+    given: "#ctx.total >= ${order.minTotal:100}"
+  - name: DefaultedRule
+    description: Falls back to the placeholder default
+    given: "#ctx.age >= ${placeholder.absent:18}"
+  - name: EscapedRule
+    description: Escaped placeholder stays literal
+    given: "#ctx.name == '\\${literal}'"

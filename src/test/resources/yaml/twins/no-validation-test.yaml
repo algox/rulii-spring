@@ -1,0 +1,6 @@
+# Twin of rules/no-validation-test.xml.
+rulesets:
+  - name: NoValidationRuleSet
+    description: Parsed without schema validation
+    rules:
+      - rule: { name: NoValidationRule, given: "1 == 1" }

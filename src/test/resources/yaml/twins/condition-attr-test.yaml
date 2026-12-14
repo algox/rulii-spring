@@ -1,0 +1,54 @@
+# Twin of rules/condition-attr-test.xml. XML's attribute and element forms are one key in YAML.
+scripting:
+  defaultLanguage: el
+
+rules:
+  - name: AttrGivenRule
+    description: given and pre-condition as attributes
+    preCondition: "#ctx.age != null"
+    given: "#ctx.age >= 18"
+  - name: AttrEffectRule
+    given: "true"
+    then: "#ctx.ran = true"
+  - name: AttrActionRule
+    given: "#ctx.total >= 100"
+    then: "#ctx.approved = true"
+    otherwise: "#ctx.approved = false"
+
+validationRules:
+  - name: AttrValidationRule
+    errorCode: attr.check
+    given: "#ctx.value > 0"
+
+rulesets:
+  - name: AttrRuleSet
+    description: pre/stop conditions as attributes
+    preCondition: "#ctx.go == true"
+    stopCondition: "#ctx.stop == true"
+    rules:
+      - beanRef: AttrEffectRule
+  - name: AttrLifecycleRuleSet
+    initializer: "#ctx.trace = #ctx.trace + 'I'"
+    finalizer: "#ctx.trace = #ctx.trace + 'F'"
+    rules:
+      - beanRef: AttrEffectRule
+
+ruleflows:
+  - name: AttrFlow
+    description: when/for-each conditions as attributes
+    commands:
+      - when:
+          condition: "#ctx.total >= 100"
+          then:
+            - execute: "#ctx.approved = true"
+      - forEach:
+          item: n
+          source: "{1, 2, 3}"
+          stopCondition: "#ctx.stopLoop == true"
+          commands:
+            - execute: "#ctx.sum = #ctx.sum + #ctx.n"
+  - name: AttrReturningFlow
+    finalizer: "#ctx.flowDone = true"
+    returning: "#ctx.doubledValue"
+    commands:
+      - apply: { as: doubledValue, expr: "#ctx.v * 2" }

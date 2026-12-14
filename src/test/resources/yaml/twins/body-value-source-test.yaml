@@ -1,0 +1,3 @@
+# Twin of rules/body-value-source-test.xml. In XML the body is the value source; in YAML it is expr.
+validators:
+  - notNull: { name: BodyNotNullRule, expr: "#ctx.person" }

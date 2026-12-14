@@ -1,0 +1,39 @@
+# Twin of rules/rule-test.xml.
+scripting:
+  defaultLanguage: el
+
+rules:
+  # binding age
+  - name: AgeCheckRule
+    description: Checks if a person is an adult
+    given: "#ctx.age >= 18"
+    then: "'adult'"
+    otherwise: "'minor'"
+
+  # binding value; XML's expr attribute and element body are the same key here
+  - name: PositiveValueRule
+    description: Checks if the value is positive
+    given: "#ctx.value > 0"
+
+  # skipped when age <= 0
+  - name: PreConditionRule
+    description: Has a pre-condition guard
+    preCondition: "#ctx.age > 0"
+    given: "#ctx.value > 10"
+
+  # two actions, run in order
+  - name: MultiActionRule
+    description: Has multiple then-actions
+    given: "#ctx.count > 0"
+    then:
+      - "'action1'"
+      - "'action2'"
+
+  # no given: always true
+  - name: NoConditionRule
+    description: Always passes (no condition)
+    then: "'executed'"
+
+  - name: LanguageOverrideRule
+    description: Tests per-element language override
+    given: { language: el, expr: "#ctx.value == 42" }

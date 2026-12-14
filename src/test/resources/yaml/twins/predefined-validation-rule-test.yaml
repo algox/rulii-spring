@@ -1,0 +1,83 @@
+# Twin of rules/predefined-validation-rule-test.xml. The placeholder configurer is a plain bean,
+# so it lives in an imported XML file.
+imports:
+  - beans/predefined-validation-rule-beans.xml
+
+validators:
+  # null, blank and string checks; bindings value, text, flag
+  - notNull: { name: NotNullRule, binding: value }
+  - notBlank: { name: NotBlankRule, binding: text }
+  - isNull: { name: IsNullRule, binding: value }
+  - blank: { name: BlankRule, binding: text }
+
+  # string formats; bindings email, url, text
+  - email: { name: EmailRule, binding: email }
+  - url: { name: UrlRule, binding: url }
+  - lowerCase: { name: LowerCaseRule, binding: text }
+  - upperCase: { name: UpperCaseRule, binding: text }
+  - alpha: { name: AlphaRule, binding: text }
+  - numeric: { name: NumericRule, binding: text }
+
+  # boolean assertions; binding flag
+  - assertTrue: { name: AssertTrueRule, binding: flag }
+  - assertFalse: { name: AssertFalseRule, binding: flag }
+
+  # signs; binding number
+  - positive: { name: PositiveRule, binding: number }
+  - positiveOrZero: { name: PositiveOrZeroRule, binding: number }
+  - negative: { name: NegativeRule, binding: number }
+  - negativeOrZero: { name: NegativeOrZeroRule, binding: number }
+
+  # numeric bounds, from properties
+  - min: { name: MinAgeRule, binding: age, min: "${age.rule.min}" }
+  - max: { name: MaxAgeRule, binding: age, max: "${age.rule.max}" }
+  - decimalMin: { name: DecimalMinScoreRule, binding: score, min: "${score.rule.decimalMin}" }
+  - decimalMax: { name: DecimalMaxScoreRule, binding: score, max: "${score.rule.decimalMax}" }
+
+  # size and digits
+  - size: { name: NameSizeRule, binding: name, min: "${name.size.min}", max: "${name.size.max}" }
+  - digits:
+      name: PriceDigitsRule
+      binding: price
+      maxIntegerDigits: "${price.maxIntegerDigits}"
+      maxFractionDigits: "${price.maxFractionDigits}"
+
+  # patterns: two capitals, a hyphen, four digits; then lower case matched case-insensitively
+  - pattern: { name: CodePatternRule, binding: code, pattern: '[A-Z]{2}-\d{4}' }
+  - pattern: { name: CaseInsensitivePatternRule, binding: code, pattern: "[a-z]+", caseSensitive: false }
+
+  # equality
+  - assertEquals: { name: StatusEqualsActiveRule, binding: status, value: ACTIVE }
+  - assertNotEquals: { name: StatusNotDeletedRule, binding: status, value: DELETED }
+
+  # in, startsWith, endsWith
+  - in: { name: StatusInRule, binding: status, items: [ACTIVE, INACTIVE, PENDING] }
+  - startsWith: { name: TitleStartsWithRule, binding: title, prefixes: [Mr., Dr., Prof.] }
+  - endsWith: { name: EmailEndsWithRule, binding: email, suffixes: [.com, .org] }
+
+  # the value from a script instead of a binding
+  - min: { name: MinAgeByExprRule, expr: "#ctx.age", min: "${ageExpr.rule.min}" }
+
+  # errorCode, severity and errorMessage overridden
+  - notNull:
+      name: OverriddenNotNullRule
+      binding: value
+      severity: FATAL
+      errorCode: REQUIRED_FIELD
+      errorMessage: This field is required and must not be null
+
+rulesets:
+  - name: PersonValidationRuleSet
+    description: Validates a person record
+    validating: true
+    params:
+      - { name: name, type: java.lang.String }
+      - { name: age, type: java.lang.Integer }
+      - { name: status, type: java.lang.String }
+    rules:
+      - notNull: { name: PersonNameNotNull, binding: name }
+      - notBlank: { name: PersonNameNotBlank, binding: name }
+      - size: { name: PersonNameSize, binding: name, min: "${person.name.size.min}", max: "${person.name.size.max}" }
+      - min: { name: PersonAgeMin, binding: age, min: "${person.age.min}" }
+      - max: { name: PersonAgeMax, binding: age, max: "${person.age.max}" }
+      - in: { name: PersonStatusValid, binding: status, items: [ACTIVE, INACTIVE] }

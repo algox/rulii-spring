@@ -1,0 +1,8 @@
+# Twin of rules/lang-scope/lang-scope-position.xml: scripting after the rule still applies to it.
+rules:
+  - name: PositionRule
+    description: Declared before the scripting directive
+    given: "#ctx.age >= 18"
+
+scripting:
+  defaultLanguage: bogusLang

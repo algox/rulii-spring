@@ -90,7 +90,9 @@ class YamlSchemaValidationTest {
         int checked = 0;
         for (Path folder : FIXTURE_FOLDERS) {
             try (Stream<Path> files = Files.walk(folder)) {
-                for (Path file : files.filter(p -> YamlRuleReader.isRuleFile(p.getFileName().toString())).toList()) {
+                // the twins of the XML error files are meant to be refused
+                for (Path file : files.filter(p -> YamlRuleReader.isRuleFile(p.getFileName().toString()))
+                        .filter(p -> !p.toString().replace('\\', '/').contains("twins/expr-error/")).toList()) {
                     List<Error> errors = validate(Files.readString(file), file.toString());
                     if (!errors.isEmpty()) failures.put(file, errors);
                     checked++;

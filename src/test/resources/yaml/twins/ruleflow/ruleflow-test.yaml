@@ -1,0 +1,78 @@
+# Twin of rules/ruleflow/ruleflow-test.xml. The context configurer and the defaults map are plain
+# beans, so they live in an imported XML file.
+imports:
+  - ../beans/ruleflow-beans.xml
+
+scripting:
+  defaultLanguage: el
+
+rules:
+  # run by registry name, at execution time
+  - name: FlowLogRule
+    description: Run via RuleRegistry lookup at execution time
+    given: "true"
+    then: "#ctx.ranViaRegistry = true"
+  # run by bean reference, at wiring time
+  - name: FlowDiscountRule
+    description: Run via Spring bean-ref at wiring time
+    given: "true"
+    then: "#ctx.discountApplied = true"
+
+ruleflows:
+  - name: OrderFlow
+    description: Synchronous feature coverage
+    params:
+      - { name: total, type: java.lang.Integer, description: Order total }
+      - { name: sum, type: java.lang.Integer }
+    commands:
+      - bind: { name: log, value: start }
+      - bind: { name: doubled, expr: "#ctx.total * 2" }
+      - when:
+          # a placeholder with a default, resolved at startup
+          condition: "#ctx.total >= ${order.flowMin:100}"
+          then:
+            - bind: { name: status, value: approved }
+            - run: { name: FlowLogRule }
+            - run: { beanRef: FlowDiscountRule }
+            - apply: { as: tally, expr: "#ctx.doubled + 1" }
+          otherwise:
+            - bind: { name: status, value: rejected }
+            - exit
+      - forEach:
+          item: n
+          source: "{1, 2, 3}"
+          commands:
+            - execute: "#ctx.sum = #ctx.sum + #ctx.n"
+      # a step-level handler: the script fails and the handler recovers
+      - execute:
+          expr: "#ctx.noSuchBinding.explode()"
+          onException:
+            exception: org.rulii.model.UnrulyException
+            commands:
+              - execute: "#ctx.recovered = true"
+      # a step-scoped literal parameter
+      - apply:
+          as: withCheck
+          expr: "#ctx.label"
+          with: { name: label, value: premium }
+      - scope:
+          name: tmp
+          commands:
+            - bind: { name: scratch, expr: "5" }
+      - execute: "#ctx.snapshot = #ctx.log + '|' + #ctx.doubled + '|' + #ctx.tally + '|' + #ctx.withCheck"
+    onException:
+      exception: java.lang.Exception
+      commands:
+        - execute: "#ctx.globallyHandled = true"
+    finalizer: "#ctx.finalized = true"
+    returning: "#ctx.status"
+
+  # names the context bean and the bind ref bean, and keeps the param description
+  - name: IntrospectionFlow
+    description: Context ref and bind ref labels
+    context: flowContext
+    params: { name: seed, type: java.lang.Integer, description: Starting value }
+    commands:
+      - bind: { name: defaults, ref: flowDefaults }
+      - bind: { name: doubled, expr: "#ctx.seed * 2" }
+    returning: "#ctx.doubled"
