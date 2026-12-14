@@ -110,7 +110,7 @@ public class ScriptExpression {
 
         if (result == null) {
             context.error(element.display()
-                    + " must provide a script expression (expr attribute or element body).", element);
+                    + " must provide a script expression (" + element.scriptForms() + ").", element);
         }
 
         return result;

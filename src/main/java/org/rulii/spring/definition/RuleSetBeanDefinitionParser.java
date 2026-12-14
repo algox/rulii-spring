@@ -259,7 +259,7 @@ class RuleSetBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
         if (context.registry().containsBeanDefinition(beanName)) {
             context.error("Duplicate rule bean name [" + beanName
                     + "]: a bean definition with this name already exists."
-                    + " Use a unique name, or reference the existing rule with <bean-ref name=\"" + beanName + "\"/>.", source);
+                    + " Use a unique name, or reference the existing rule with " + source.beanRefExample(beanName) + ".", source);
         } else {
             context.registry().registerBeanDefinition(beanName, def);
         }

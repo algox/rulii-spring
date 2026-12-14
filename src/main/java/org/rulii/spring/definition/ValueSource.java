@@ -82,7 +82,7 @@ class ValueSource {
 
         if (script == null) {
             context.error(element.display()
-                    + " must supply either a binding attribute or a script expression (expr attribute or element body).", element);
+                    + " must supply either " + element.valueSourceForms() + ".", element);
             return null;
         }
 

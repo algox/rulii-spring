@@ -325,4 +325,10 @@ class YamlRuleReaderTest {
             assertEquals(ruleContext, context.getBean("F", RuleFlow.class).run(ruleContext));
         }
     }
+
+    @Test
+    void aScriptMapWithoutExprIsExplainedInYamlTerms() {
+        String message = failure("rules:\n  - { name: A, given: { language: el } }\n");
+        assertTrue(message.contains("given must provide a script expression (a string, or expr in a map). [Byte array resource [inline]:2]"), message);
+    }
 }

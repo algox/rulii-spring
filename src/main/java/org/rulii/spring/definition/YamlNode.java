@@ -91,6 +91,21 @@ final class YamlNode implements RuliiNode {
     }
 
     @Override
+    public String scriptForms() {
+        return "a string, or expr in a map";
+    }
+
+    @Override
+    public String valueSourceForms() {
+        return "binding or expr";
+    }
+
+    @Override
+    public String beanRefExample(String beanName) {
+        return "- beanRef: " + beanName;
+    }
+
+    @Override
     public String attribute(String attribute) {
         String value = attributes.get(attribute);
         return value != null ? value : "";

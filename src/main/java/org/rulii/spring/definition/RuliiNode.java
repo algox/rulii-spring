@@ -57,6 +57,31 @@ interface RuliiNode {
     String key(String attribute);
 
     /**
+     * How an error tells the reader to write a script, in the file's own terms: for XML
+     * {@code expr attribute or element body}.
+     *
+     * @return the phrase; never null.
+     */
+    String scriptForms();
+
+    /**
+     * How an error tells the reader to give a validator its value, in the file's own terms: for XML
+     * {@code a binding attribute or a script expression (expr attribute or element body)}.
+     *
+     * @return the phrase; never null.
+     */
+    String valueSourceForms();
+
+    /**
+     * How an error shows a reference to an existing rule, in the file's own terms: for XML
+     * {@code <bean-ref name="X"/>}.
+     *
+     * @param beanName the rule's bean name.
+     * @return the example; never null.
+     */
+    String beanRefExample(String beanName);
+
+    /**
      * An attribute's value.
      *
      * @param name the attribute name.

@@ -126,31 +126,42 @@ class YamlTwinParityTest {
             "expr-error/empty-given-test",
             "expr-error/items-only-test",
             "expr-error/missing-value-source-test"})
-    void theTwinFailsTheSameWay(String name) {
+    void theTwinFailsForTheSameReason(String name) {
         String fromXml = problem(assertThrows(BeanDefinitionStoreException.class, () -> xml(name)));
         String fromYaml = problem(assertThrows(BeanDefinitionStoreException.class, () -> yaml(name)));
-        assertEquals(YAML_OWN_MESSAGES.getOrDefault(name, fromXml), fromYaml, name);
+        List<String> expected = MESSAGES.get(name);
+        assertEquals(expected.get(0), fromXml, name + " (XML)");
+        assertEquals(expected.get(1), fromYaml, name + " (YAML)");
     }
 
     /**
-     * Failures the YAML reader reports before the shared parsers see them, in its own words: an empty
-     * script is caught when the file is read, with the YAML pitfall that most often causes it.
+     * What each error file fails with, in XML and in YAML: the same problem, each in its own format's
+     * terms. An empty YAML script is caught when the file is read, with the pitfall that most often
+     * causes it.
      */
-    private static final Map<String, String> YAML_OWN_MESSAGES = Map.of(
-            "expr-error/empty-given-test",
-            "[given] is empty. Quote a script that starts with #: an unquoted # starts a YAML comment.");
+    private static final Map<String, List<String>> MESSAGES = Map.of(
+            "duplicate-inline-rule-test", List.of(
+                    "Duplicate rule bean name [DuplicateInlineRule]: a bean definition with this name already exists."
+                            + " Use a unique name, or reference the existing rule with <bean-ref name=\"DuplicateInlineRule\"/>.",
+                    "Duplicate rule bean name [DuplicateInlineRule]: a bean definition with this name already exists."
+                            + " Use a unique name, or reference the existing rule with - beanRef: DuplicateInlineRule."),
+            "expr-error/empty-given-test", List.of(
+                    "<given> must provide a script expression (expr attribute or element body).",
+                    "[given] is empty. Quote a script that starts with #: an unquoted # starts a YAML comment."),
+            "expr-error/items-only-test", List.of(
+                    "<in> must supply either a binding attribute or a script expression (expr attribute or element body).",
+                    "in must supply either binding or expr."),
+            "expr-error/missing-value-source-test", List.of(
+                    "<notNull> must supply either a binding attribute or a script expression (expr attribute or element body).",
+                    "notNull must supply either binding or expr."));
 
-    /**
-     * The problem a load failed with, without what differs by format: Spring's prefix, the offending
-     * resource, the YAML file and line, and the angle brackets XML puts round an element's name.
-     */
+    /** The problem a load failed with, without Spring's prefix, the offending resource and the YAML file and line. */
     private static String problem(BeanDefinitionStoreException e) {
         String message = e.getMessage();
         message = message.replaceFirst("^Configuration problem: ", "");
         int resource = message.indexOf("\nOffending resource:");
         if (resource >= 0) message = message.substring(0, resource);
-        message = message.replaceFirst(" \\[[^\\[\\]]+:\\d+\\]$", "");
-        return message.replaceAll("<([A-Za-z][\\w-]*)>", "$1").strip();
+        return message.replaceFirst(" \\[[^\\[\\]]+:\\d+\\]$", "").strip();
     }
 
     @Test

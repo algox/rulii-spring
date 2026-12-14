@@ -69,6 +69,21 @@ final class DomNode implements RuliiNode {
     }
 
     @Override
+    public String scriptForms() {
+        return "expr attribute or element body";
+    }
+
+    @Override
+    public String valueSourceForms() {
+        return "a binding attribute or a script expression (" + scriptForms() + ")";
+    }
+
+    @Override
+    public String beanRefExample(String beanName) {
+        return "<bean-ref name=\"" + beanName + "\"/>";
+    }
+
+    @Override
     public String attribute(String name) {
         return element.getAttribute(name);
     }
