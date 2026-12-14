@@ -39,6 +39,7 @@
         <spring.beans.version>7.0.9</spring.beans.version>
         <spring.context.version>7.0.9</spring.context.version>
         <spring.boot.autoconfigure.version>4.1.1</spring.boot.autoconfigure.version>
+        <snakeyaml.version>2.6</snakeyaml.version>
         <logback.classic.version>1.5.38</logback.classic.version>
         <junit.version>6.0.3</junit.version>
         <spring.boot.starter.test.version>4.1.1</spring.boot.starter.test.version>
@@ -82,6 +83,14 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
             <version>${spring.boot.autoconfigure.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- YAML rule files (@RuleScan yamlLocations); Spring Boot applications already have it -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+            <version>${snakeyaml.version}</version>
             <scope>provided</scope>
         </dependency>
 

@@ -18,7 +18,7 @@
 package org.rulii.spring.test.xml;
 
 import org.junit.jupiter.api.Test;
-import org.rulii.spring.xml.ScriptExpression;
+import org.rulii.spring.definition.ScriptExpression;
 
 import static org.junit.jupiter.api.Assertions.*;
 

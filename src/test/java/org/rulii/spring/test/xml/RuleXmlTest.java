@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Integration tests for the {@code <rulii:rule>} XML namespace element.
  *
- * <p>Loads {@code rule-test.xml} through the {@link org.rulii.spring.xml.RuliiNamespaceHandler}
+ * <p>Loads {@code rule-test.xml} through the {@link org.rulii.spring.definition.RuliiNamespaceHandler}
  * and verifies that each rule bean is created correctly, has the right structural properties,
  * and evaluates its script-based condition as expected.
  *

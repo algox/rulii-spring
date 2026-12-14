@@ -19,7 +19,7 @@ package org.rulii.spring.test.xml;
 
 import org.junit.jupiter.api.Test;
 import org.rulii.rule.Rule;
-import org.rulii.spring.xml.PredefinedValidationRuleFactoryBean;
+import org.rulii.spring.definition.PredefinedValidationRuleFactoryBean;
 import org.rulii.validation.ValueValidationRuleBuilder;
 import org.rulii.validation.rules.Validators;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
@@ -162,7 +162,7 @@ class PredefinedValidatorTypesTest {
         documentBuilderFactory.setNamespaceAware(true);
         Document xsd;
 
-        try (InputStream in = PredefinedValidationRuleFactoryBean.class.getResourceAsStream("rulii-spring.xsd")) {
+        try (InputStream in = PredefinedValidationRuleFactoryBean.class.getResourceAsStream("/org/rulii/spring/xml/rulii-spring.xsd")) {
             xsd = documentBuilderFactory.newDocumentBuilder().parse(in);
         }
 

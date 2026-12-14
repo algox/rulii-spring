@@ -1,0 +1,3 @@
+imports: [cycle-b.yaml]
+rules:
+  - { name: CycleA, given: "#ctx.value > 1" }

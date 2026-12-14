@@ -1,0 +1,6 @@
+imports:
+  - imported-rules.yaml
+  - classpath:rules/condition-attr-test.xml
+rules:
+  - name: ImportingRule
+    given: "#ctx.value > 1"

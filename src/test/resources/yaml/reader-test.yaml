@@ -1,0 +1,71 @@
+# YamlRuleReaderTest: one file using every kind of definition.
+scripting:
+  defaultLanguage: el
+defaults:
+  category: Orders
+  tags: [orders, yaml]
+
+rules:
+  - name: PremiumOrderRule
+    description: Premium orders get the premium tier
+    preCondition: "#ctx.customer != null"
+    given: "#ctx.orderTotal >= 500"
+    then:
+      - "#ctx.discountTier = 'PREMIUM'"
+      - { expr: "#ctx.flagged = true" }
+    otherwise: "#ctx.discountTier = 'NONE'"
+  - name: TaggedRule
+    category: Special
+    tags: special
+    given: |
+      #ctx.value > 1
+
+validationRules:
+  - { name: TotalPositive, errorCode: total.positive, given: "#ctx.total > 0" }
+
+validators:
+  - notNull: { name: CustomerRequired, binding: customer }
+
+rulesets:
+  - name: RegistrationValidation
+    validating: yes
+    params:
+      - { name: name, type: java.lang.String, required: false }
+      - { name: age, type: java.lang.Integer, required: false, defaultValue: "0" }
+    rules:
+      - notNull: { name: NameRequired, binding: name, errorCode: NAME_REQUIRED }
+      - size: { name: NameSize, binding: name, min: 2, max: 50 }
+      - in: { name: CountryAllowed, binding: country, items: [CA, US, UK] }
+      - rule: { name: InlineAdult, given: "#ctx.age >= 18" }
+      - beanRef: TaggedRule
+
+ruleflows:
+  - name: YamlFlow
+    params:
+      - { name: n, type: java.lang.Integer }
+    commands:
+      - bind: { name: status, value: start }
+      - bind: { name: total, expr: "0" }
+      - run: { beanRef: PremiumOrderRule }
+      - when:
+          condition: "#ctx.n > 0"
+          then:
+            - forEach:
+                item: i
+                source: "{1, 2, 3}"
+                commands:
+                  - execute: "#ctx.total = #ctx.total + #ctx.i"
+            - apply: { expr: "#ctx.total * 10", as: tenfold }
+            - execute: "#ctx.status = 'counted ' + #ctx.total + '/' + #ctx.tenfold"
+          otherwise:
+            - execute: "#ctx.status = 'skipped'"
+            - exit
+      - scope:
+          name: inner
+          commands:
+            - execute:
+                expr: "#ctx.missing.boom()"
+                onException:
+                  - execute: "#ctx.recovered = true"
+    finalizer: "#ctx.finalized = true"
+    returning: "#ctx.status"

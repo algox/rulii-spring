@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0] (unreleased)
+
+### Rule files
+
+- **YAML and JSON rule files.** `YamlRuleReader` reads rules, validation rules, validators, rule sets and rule flows from `.yaml`, `.yml` and `.json` files, with everything the XML namespace can declare, through the same parsers. Keys are the XML names in camelCase; flow bodies are `commands`. Unknown keys, missing required attributes and empty scripts are errors naming the file and line. Needs SnakeYAML, which Spring Boot applications already have. Loading through `@RuleScan` follows.
+- **`org.rulii.spring.xml` is now `org.rulii.spring.definition`**, as the package reads YAML and JSON as well as XML. The factory beans, `XmlSource`, `XmlSourceExtractor`, `LineTrackingDocumentLoader`, `ScriptExpression`, `RuleFlowCommandDefinition` and `RuliiNamespaceHandler` moved with it. XML rule files are not affected: the namespace and both XSD locations (`classpath:org/rulii/spring/xml/rulii-spring.xsd` and `https://www.rulii.org/spring/rulii-spring.xsd`) are unchanged. Java code that imports one of these classes needs the new package.
+
 ## [2.3.0]
 
 Built against rulii `2.3.0`; the optional `rulii-bean-validation` dependency is `1.1.0`.

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The schemaLocation form the docs show: the XSD by its classpath resource path.
+     That path must keep working whatever Java package the parsers live in. -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:r="http://www.rulii.org/schema/rulii"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.rulii.org/schema/rulii
+           classpath:org/rulii/spring/xml/rulii-spring.xsd">
+
+    <r:rule name="ClasspathXsdRule" given="#ctx.value > 1"/>
+
+    <r:ruleset name="ClasspathXsdRuleSet">
+        <r:rules>
+            <r:bean-ref name="ClasspathXsdRule"/>
+        </r:rules>
+    </r:ruleset>
+
+    <r:ruleflow name="ClasspathXsdFlow" returning="#ctx.value">
+        <r:run bean-ref="ClasspathXsdRuleSet"/>
+    </r:ruleflow>
+</beans>

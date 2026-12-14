@@ -18,10 +18,22 @@
 package org.rulii.spring.test.xml;
 
 import org.junit.jupiter.api.Test;
+import org.rulii.bind.Bindings;
+import org.rulii.context.RuleContext;
+import org.rulii.rule.Rule;
+import org.rulii.ruleflow.RuleFlow;
+import org.rulii.spring.definition.RuleFactoryBean;
+import org.rulii.spring.definition.RuliiNamespaceHandler;
+import org.springframework.beans.factory.xml.DefaultNamespaceHandlerResolver;
 import org.springframework.beans.factory.xml.PluggableSchemaResolver;
+import org.springframework.context.support.GenericXmlApplicationContext;
+import org.springframework.core.io.ClassPathResource;
 import org.xml.sax.InputSource;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Verifies that META-INF/spring.schemas maps both URL variants of the rulii schema
@@ -50,5 +62,34 @@ class SchemaMappingTest {
     void httpSchemaUrlResolvesToBundledXsd() throws Exception {
         InputSource source = resolver.resolveEntity(null, "http://www.rulii.org/spring/rulii-spring.xsd");
         assertNotNull(source, "http schema URL must resolve to the XSD bundled in the jar");
+    }
+
+    // ------------------------------------------------------------------
+    // 2.4: the parsers moved from org.rulii.spring.xml to org.rulii.spring.definition. An XML file
+    // written for 2.3.0 names only the namespace and the XSD location, so it must load unchanged.
+    // ------------------------------------------------------------------
+
+    @Test
+    void classpathSchemaLocationStillResolves() {
+        assertTrue(new ClassPathResource("org/rulii/spring/xml/rulii-spring.xsd").exists(),
+                "the XSD stays at the resource path the docs give, whatever the Java package");
+    }
+
+    @Test
+    void namespaceResolvesToTheMovedHandler() {
+        Object handler = new DefaultNamespaceHandlerResolver(SchemaMappingTest.class.getClassLoader())
+                .resolve("http://www.rulii.org/schema/rulii");
+        assertInstanceOf(RuliiNamespaceHandler.class, handler);
+    }
+
+    @Test
+    void xmlWrittenForTheClasspathSchemaLocationLoadsAndRuns() {
+        try (GenericXmlApplicationContext context = new GenericXmlApplicationContext("classpath:rules/schema-location/classpath-xsd-test.xml")) {
+            assertEquals(RuleFactoryBean.class.getName(), context.getBeanFactory().getBeanDefinition("ClasspathXsdRule").getBeanClassName());
+            Bindings bindings = Bindings.builder().standard();
+            bindings.bind("value", 5);
+            assertTrue(context.getBean("ClasspathXsdRule", Rule.class).isTrue(RuleContext.builder().with(bindings).build()));
+            assertEquals(5, context.getBean("ClasspathXsdFlow", RuleFlow.class).run(RuleContext.builder().with(bindings).build()));
+        }
     }
 }

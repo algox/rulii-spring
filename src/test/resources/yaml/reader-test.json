@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "name": "JsonRule",
+      "given": "#ctx.value > 1",
+      "then": "#ctx.seen = true"
+    }
+  ],
+  "validators": [
+    { "min": { "name": "JsonMin", "binding": "value", "min": 2 } }
+  ]
+}

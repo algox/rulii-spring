@@ -26,7 +26,7 @@ import org.rulii.rule.Rule;
 import org.rulii.ruleset.RuleSet;
 import org.rulii.spring.annotation.RuleScan;
 import org.rulii.spring.config.RuleRegistrarMetaInfo;
-import org.rulii.spring.xml.XmlSource;
+import org.rulii.spring.definition.XmlSource;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;

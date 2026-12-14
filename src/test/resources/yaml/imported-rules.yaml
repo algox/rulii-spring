@@ -1,0 +1,3 @@
+rules:
+  - name: ImportedRule
+    given: "#ctx.value > 2"
