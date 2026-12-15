@@ -45,7 +45,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class YamlSpecXsdDriftTest {
 
-    private static final Set<String> FILE_ELEMENTS = Set.of("scripting", "defaults", "rule", "validationRule", "ruleset", "ruleflow");
+    private static final Set<String> FILE_ELEMENTS = Set.of("scripting", "defaults", "rule", "validationRule", "ruleset", "ruleflow",
+            "decisionTable");
 
     private final XsdModel xsd = XsdModel.load();
 
@@ -138,7 +139,7 @@ class YamlSpecXsdDriftTest {
     private static Set<YamlSpec.Element> reachable() {
         Set<YamlSpec.Element> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         List<YamlSpec.Element> roots = new ArrayList<>(List.of(YamlSpec.SCRIPTING_SPEC, YamlSpec.DEFAULTS_SPEC,
-                YamlSpec.RULE, YamlSpec.VALIDATION_RULE, YamlSpec.RULESET, YamlSpec.RULEFLOW));
+                YamlSpec.RULE, YamlSpec.VALIDATION_RULE, YamlSpec.RULESET, YamlSpec.RULEFLOW, YamlSpec.DECISION_TABLE));
         roots.addAll(YamlSpec.PREDEFINED.values());
         roots.addAll(YamlSpec.COMMANDS.values());
         for (YamlSpec.Element root : roots) visit(root, seen);

@@ -1,0 +1,5 @@
+decisionTables:
+  - name: RowsFromUrl
+    inputs: [ { name: a, type: java.lang.String } ]
+    outputs: [ { name: b, type: java.lang.String } ]
+    rows: { file: "https://example.com/rows.csv" }

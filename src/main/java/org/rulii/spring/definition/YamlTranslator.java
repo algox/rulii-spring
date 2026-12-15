@@ -22,6 +22,7 @@ import org.springframework.beans.factory.parsing.Location;
 import org.springframework.beans.factory.parsing.Problem;
 import org.springframework.core.io.Resource;
 import org.springframework.util.StringUtils;
+import org.yaml.snakeyaml.DumperOptions;
 import org.yaml.snakeyaml.nodes.MappingNode;
 import org.yaml.snakeyaml.nodes.Node;
 import org.yaml.snakeyaml.nodes.NodeTuple;
@@ -109,6 +110,7 @@ final class YamlTranslator {
                 case YamlSpec.VALIDATION_RULES -> definitions(root, YamlSpec.VALIDATION_RULE, value, key);
                 case YamlSpec.RULESETS -> definitions(root, YamlSpec.RULESET, value, key);
                 case YamlSpec.RULEFLOWS -> definitions(root, YamlSpec.RULEFLOW, value, key);
+                case YamlSpec.DECISION_TABLES -> definitions(root, YamlSpec.DECISION_TABLE, value, key);
                 case YamlSpec.VALIDATORS -> {
                     for (Node item : items(value, key)) root.addChild(member(YamlSpec.PREDEFINED, item, root, key));
                 }
@@ -133,6 +135,7 @@ final class YamlTranslator {
             if (spec.text) {
                 if (spec.script && !StringUtils.hasText(text)) throw emptyScript(key, value);
                 node.setText(text);
+                node.setTextLine(textLine((ScalarNode) value));
             } else if (spec.shorthand != null) {
                 node.setAttribute(spec.shorthand, text);
             } else {
@@ -287,7 +290,7 @@ final class YamlTranslator {
 
     private static String rootKeys() {
         return String.join(", ", YamlSpec.SCRIPTING, YamlSpec.DEFAULTS, YamlSpec.IMPORTS, YamlSpec.RULES,
-                YamlSpec.VALIDATION_RULES, YamlSpec.VALIDATORS, YamlSpec.RULESETS, YamlSpec.RULEFLOWS);
+                YamlSpec.VALIDATION_RULES, YamlSpec.VALIDATORS, YamlSpec.RULESETS, YamlSpec.RULEFLOWS, YamlSpec.DECISION_TABLES);
     }
 
     /** A list, or a single item standing for a list of one. */
@@ -332,6 +335,13 @@ final class YamlTranslator {
 
     private BeanDefinitionParsingException emptyScript(String key, Node at) {
         return fail("[" + key + "] is empty. Quote a script that starts with #: an unquoted # starts a YAML comment.", at);
+    }
+
+    /** The line a scalar's text starts on: a block scalar ({@code |}, {@code >}) starts on the line after its indicator. */
+    private static int textLine(ScalarNode scalar) {
+        DumperOptions.ScalarStyle style = scalar.getScalarStyle();
+        boolean block = style == DumperOptions.ScalarStyle.LITERAL || style == DumperOptions.ScalarStyle.FOLDED;
+        return line(scalar) + (block ? 1 : 0);
     }
 
     private static int line(Node node) {

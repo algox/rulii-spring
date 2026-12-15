@@ -88,6 +88,7 @@ class YamlTwinParityTest {
             "category-tags/labelled",
             "category-tags/plain",
             "condition-attr-test",
+            "decision-table/decision-table-test",
             "lang-scope/lang-scope-a",
             "lang-scope/lang-scope-b",
             "lang-scope/lang-scope-position",
@@ -122,6 +123,7 @@ class YamlTwinParityTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+            "decision-table-errors/binding-and-expr-test",
             "duplicate-inline-rule-test",
             "expr-error/empty-given-test",
             "expr-error/items-only-test",
@@ -140,6 +142,9 @@ class YamlTwinParityTest {
      * causes it.
      */
     private static final Map<String, List<String>> MESSAGES = Map.of(
+            "decision-table-errors/binding-and-expr-test", List.of(
+                    "<input> [a] reads its value one way: give binding or expr, not both.",
+                    "input [a] reads its value one way: give binding or expr, not both."),
             "duplicate-inline-rule-test", List.of(
                     "Duplicate rule bean name [DuplicateInlineRule]: a bean definition with this name already exists."
                             + " Use a unique name, or reference the existing rule with <bean-ref name=\"DuplicateInlineRule\"/>.",

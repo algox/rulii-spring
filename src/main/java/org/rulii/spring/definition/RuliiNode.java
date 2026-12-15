@@ -135,6 +135,14 @@ interface RuliiNode {
     String textContent();
 
     /**
+     * The line the element's own text starts on, so a reader of that text (a decision table's rows)
+     * can name lines in the file.
+     *
+     * @return the 1-based line, or 0 when unknown.
+     */
+    int textLine();
+
+    /**
      * The first element with the given name anywhere in the same file, for file-level settings
      * such as {@code defaults} and {@code scripting}.
      *

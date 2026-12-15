@@ -251,6 +251,7 @@ final class XsdModel {
         YamlSpec.PREDEFINED.forEach((name, spec) -> pair(spec, globals.get(name), pairs));
         pair(YamlSpec.RULESET, globals.get("ruleset"), pairs);
         pair(YamlSpec.RULEFLOW, globals.get("ruleflow"), pairs);
+        pair(YamlSpec.DECISION_TABLE, globals.get("decisionTable"), pairs);
         return pairs;
     }
 

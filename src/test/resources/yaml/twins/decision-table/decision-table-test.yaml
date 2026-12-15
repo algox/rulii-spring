@@ -1,0 +1,55 @@
+scripting:
+  defaultLanguage: el
+
+decisionTables:
+  # FIRST: rows inline; one input reads another binding, one has allowed values; a placeholder
+  # cell, a script cell; no match is an error.
+  - name: shippingFee
+    description: Fee and days by country, weight and service
+    hitPolicy: FIRST
+    noMatch: ERROR
+    category: pricing
+    tags: "shipping, fees"
+    inputs:
+      - { name: country, type: java.lang.String }
+      - { name: weight, type: java.math.BigDecimal, binding: parcelWeight }
+      - { name: service, type: java.lang.String, allowedValues: [STANDARD, EXPRESS] }
+    outputs:
+      - { name: fee, type: java.math.BigDecimal }
+      - { name: days, type: java.lang.Integer }
+    rows: |
+      | id      | country | weight  | service | fee                       | days |
+      |---------|---------|---------|---------|---------------------------|------|
+      | express | -       | -       | EXPRESS | = #ctx.weight * 2         | 1    |
+      | ukSmall | UK      | < 2     | -       | 4.99                      | 2    |
+      | ukLarge | UK      | [2..30] | -       | ${shipping.uk.large:9.99} | 3    |
+
+  # UNIQUE: rows from a CSV file next to this one; inputs read with scripts from a parameter;
+  # a default with a placeholder.
+  - name: discount
+    hitPolicy: UNIQUE
+    params:
+      - { name: order, type: org.rulii.spring.test.decisiontable.Order }
+    inputs:
+      - { name: tier, type: java.lang.String, expr: "#ctx.order.tier" }
+      - { name: total, type: java.math.BigDecimal, expr: "#ctx.order.total" }
+    outputs:
+      - { name: discount, type: java.math.BigDecimal, default: "${discount.none:0}" }
+    rows: { file: discount.csv }
+
+  # COLLECT: rows from a Markdown file on the classpath; a pre-condition.
+  - name: labels
+    hitPolicy: COLLECT
+    preCondition: "#ctx.total != null"
+    inputs:
+      - { name: total, type: java.math.BigDecimal }
+    outputs:
+      - { name: label, type: java.lang.String }
+    rows: { file: "classpath:rules/decision-table/labels.md" }
+
+ruleflows:
+  # A table run from a flow, like any rule set.
+  - name: quoteFlow
+    commands:
+      - run: { beanRef: shippingFee, as: quote }
+    returning: "#ctx.quote.get('fee')"

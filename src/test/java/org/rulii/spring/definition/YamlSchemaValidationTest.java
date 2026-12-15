@@ -186,6 +186,8 @@ class YamlSchemaValidationTest {
         broken.put("two keys in one item", "validators:\n  - notNull: { name: A }\n    notBlank: { name: B }\n");
         broken.put("misspelled command", "ruleflows:\n  - name: F\n    commands:\n      - runn: X\n");
         broken.put("bare command that needs content", "ruleflows:\n  - name: F\n    commands:\n      - bind\n");
+        broken.put("bad hit policy", "decisionTables:\n  - name: T\n    hitPolicy: ANY\n    inputs: [ { name: a, type: x } ]\n    outputs: [ { name: b, type: x } ]\n    rows: \"| a | b |\"\n");
+        broken.put("unknown key in an input", "decisionTables:\n  - name: T\n    inputs: [ { name: a, type: x, bindng: y } ]\n    outputs: [ { name: b, type: x } ]\n    rows: \"| a | b |\"\n");
         broken.put("bad unit", "ruleflows:\n  - name: F\n    commands:\n      - await: { name: a, unit: weeks }\n");
         broken.put("list as a shorthand", "ruleflows:\n  - name: F\n    commands:\n      - awaitAll: [a, b]\n");
         broken.put("a map where a list goes", "rules:\n  name: A\n");

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:r="http://www.rulii.org/schema/rulii"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.rulii.org/schema/rulii
+           https://www.rulii.org/spring/rulii-spring.xsd">
+
+    <r:scripting defaultLanguage="el"/>
+
+    <!-- FIRST: rows inline; one input reads another binding, one has allowed values; a placeholder
+         cell, a script cell; no match is an error. -->
+    <r:decisionTable name="shippingFee" description="Fee and days by country, weight and service"
+                     hitPolicy="FIRST" noMatch="ERROR" category="pricing" tags="shipping, fees">
+        <r:input name="country" type="java.lang.String"/>
+        <r:input name="weight" type="java.math.BigDecimal" binding="parcelWeight"/>
+        <r:input name="service" type="java.lang.String" allowedValues="STANDARD,EXPRESS"/>
+        <r:output name="fee" type="java.math.BigDecimal"/>
+        <r:output name="days" type="java.lang.Integer"/>
+        <r:rows><![CDATA[
+        | id      | country | weight  | service | fee                       | days |
+        |---------|---------|---------|---------|---------------------------|------|
+        | express | -       | -       | EXPRESS | = #ctx.weight * 2         | 1    |
+        | ukSmall | UK      | < 2     | -       | 4.99                      | 2    |
+        | ukLarge | UK      | [2..30] | -       | ${shipping.uk.large:9.99} | 3    |
+        ]]></r:rows>
+    </r:decisionTable>
+
+    <!-- UNIQUE: rows from a CSV file next to this one; inputs read with scripts from a parameter;
+         a default with a placeholder. -->
+    <r:decisionTable name="discount" hitPolicy="UNIQUE">
+        <r:param name="order" type="org.rulii.spring.test.decisiontable.Order"/>
+        <r:input name="tier" type="java.lang.String" expr="#ctx.order.tier"/>
+        <r:input name="total" type="java.math.BigDecimal" expr="#ctx.order.total"/>
+        <r:output name="discount" type="java.math.BigDecimal" default="${discount.none:0}"/>
+        <r:rows file="discount.csv"/>
+    </r:decisionTable>
+
+    <!-- COLLECT: rows from a Markdown file on the classpath; a pre-condition. -->
+    <r:decisionTable name="labels" hitPolicy="COLLECT" pre-condition="#ctx.total != null">
+        <r:input name="total" type="java.math.BigDecimal"/>
+        <r:output name="label" type="java.lang.String"/>
+        <r:rows file="classpath:rules/decision-table/labels.md"/>
+    </r:decisionTable>
+
+    <!-- A table run from a flow, like any rule set. -->
+    <r:ruleflow name="quoteFlow">
+        <r:run bean-ref="shippingFee" as="quote"/>
+        <r:returning>#ctx.quote.get('fee')</r:returning>
+    </r:ruleflow>
+
+</beans>

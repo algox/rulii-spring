@@ -177,6 +177,10 @@ public class YamlRuleReader {
                 builder = BeanDefinitionBuilder.genericBeanDefinition(RuleSetFactoryBean.class);
                 RuleSetBeanDefinitionParser.populate(node, builder, context);
             }
+            case "decisionTable" -> {
+                builder = BeanDefinitionBuilder.genericBeanDefinition(DecisionTableFactoryBean.class);
+                DecisionTableBeanDefinitionParser.populate(node, builder, context);
+            }
             case "ruleflow" -> {
                 builder = BeanDefinitionBuilder.genericBeanDefinition(RuleFlowFactoryBean.class);
                 RuleFlowBeanDefinitionParser.populate(node, builder, context);

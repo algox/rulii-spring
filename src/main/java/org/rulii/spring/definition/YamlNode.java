@@ -40,6 +40,7 @@ final class YamlNode implements RuliiNode {
     private final Map<String, String> attributes = new LinkedHashMap<>();
     private final List<RuliiNode> children = new ArrayList<>();
     private String text = "";
+    private int textLine;
 
     /**
      * @param name the parser name, e.g. {@code pre-condition}.
@@ -73,6 +74,10 @@ final class YamlNode implements RuliiNode {
 
     void setText(String text) {
         this.text = text;
+    }
+
+    void setTextLine(int textLine) {
+        this.textLine = textLine;
     }
 
     @Override
@@ -139,6 +144,11 @@ final class YamlNode implements RuliiNode {
     @Override
     public String textContent() {
         return text;
+    }
+
+    @Override
+    public int textLine() {
+        return textLine;
     }
 
     @Override

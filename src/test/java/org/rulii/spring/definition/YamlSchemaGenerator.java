@@ -55,11 +55,16 @@ final class YamlSchemaGenerator {
         KEY_DESCRIPTIONS.put(YamlSpec.VALIDATORS, "Predefined validators, each a one-key map naming its type: - notNull: { name: X, binding: y }.");
         KEY_DESCRIPTIONS.put(YamlSpec.RULESETS, "Rule sets: rules run in order, with parameters and lifecycle scripts.");
         KEY_DESCRIPTIONS.put(YamlSpec.RULEFLOWS, "Rule flows: commands run in order, with branches, loops, scopes and async runs.");
+        KEY_DESCRIPTIONS.put(YamlSpec.DECISION_TABLES, "Decision tables: input and output columns, a hit policy and rows, as text or from a file.");
 
         DESCRIPTIONS.put("rule", "A rule. given is its condition; then and otherwise are its actions.");
         DESCRIPTIONS.put("validationRule", "A validation rule: when given is false, a violation with errorCode is recorded.");
         DESCRIPTIONS.put("ruleset", "A rule set: its rules run in order.");
         DESCRIPTIONS.put("ruleflow", "A rule flow: its commands run in order.");
+        DESCRIPTIONS.put("decisionTable", "A decision table: each row is a rule; the hit policy (FIRST, UNIQUE, COLLECT) decides which rows give the result.");
+        DESCRIPTIONS.put("input", "An input column: the binding of its name, another binding, or the value of expr.");
+        DESCRIPTIONS.put("output", "An output column, with an optional default for when no row matches.");
+        DESCRIPTIONS.put("rows", "The rows: a pipe grid as text, or { file: ... } naming a pipe grid or .csv file (relative to this file, classpath: or file:).");
         DESCRIPTIONS.put("bind", "Binds a value: value, ref (a bean) or expr (a script).");
         DESCRIPTIONS.put("run", "Runs a rule, rule set or rule flow: a name, a beanRef or a class.");
         DESCRIPTIONS.put("apply", "Runs a script and keeps its result under as.");
@@ -110,6 +115,7 @@ final class YamlSchemaGenerator {
         properties.put(YamlSpec.VALIDATORS, described(YamlSpec.VALIDATORS, list(members("validator", YamlSpec.PREDEFINED))));
         properties.put(YamlSpec.RULESETS, described(YamlSpec.RULESETS, list(ref(YamlSpec.RULESET, null))));
         properties.put(YamlSpec.RULEFLOWS, described(YamlSpec.RULEFLOWS, list(ref(YamlSpec.RULEFLOW, null))));
+        properties.put(YamlSpec.DECISION_TABLES, described(YamlSpec.DECISION_TABLES, list(ref(YamlSpec.DECISION_TABLE, null))));
 
         unqualifyNames(properties);
 
@@ -117,7 +123,7 @@ final class YamlSchemaGenerator {
         schema.put("$schema", "https://json-schema.org/draft/2020-12/schema");
         schema.put("$id", SCHEMA_ID);
         schema.put("title", "rulii rule file");
-        schema.put("description", "Rules, validation rules, validators, rule sets and rule flows for rulii-spring, in YAML or JSON."
+        schema.put("description", "Rules, validation rules, validators, rule sets, rule flows and decision tables for rulii-spring, in YAML or JSON."
                 + " Load with @RuleScan(yamlLocations = ...). Generated from the reader's own specification; do not edit.");
         schema.put("type", "object");
         schema.put("properties", properties);

@@ -1,0 +1,9 @@
+decisionTables:
+  - name: BindingAndExpr
+    inputs:
+      - { name: a, type: java.lang.String, binding: other, expr: "#ctx.other" }
+    outputs:
+      - { name: b, type: java.lang.String }
+    rows: |
+      | a | b |
+      | x | y |

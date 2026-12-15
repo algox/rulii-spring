@@ -1,0 +1,8 @@
+decisionTables:
+  - name: BadCell
+    inputs: [ { name: total, type: java.math.BigDecimal } ]
+    outputs: [ { name: b, type: java.lang.String } ]
+    rows: |
+      | total | b     |
+      | < 10  | small |
+      | lots  | big   |

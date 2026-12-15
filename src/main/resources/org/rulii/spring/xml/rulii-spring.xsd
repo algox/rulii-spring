@@ -1085,6 +1085,96 @@
         </complexType>
     </element>
 
+    <!-- ==================== DecisionTable Element ==================== -->
+
+    <!--
+        Declares a decision table: a RuleSet whose rules are the rows of a table, with DMN's
+        semantics (org.rulii.decisiontable). The hit policy supplies the stop condition and the
+        result extractor, so a table has neither; the other rule set hooks work as on <ruleset>.
+
+          <rulii:decisionTable name="shippingFee" hitPolicy="FIRST" noMatch="ERROR">
+              <input name="country" type="java.lang.String"/>
+              <input name="weight" type="java.math.BigDecimal" binding="parcelWeight"/>
+              <output name="fee" type="java.math.BigDecimal" default="0"/>
+              <rows><![CDATA[
+                  | id      | country | weight  | fee  |
+                  | ukSmall | UK      | < 2     | 4.99 |
+                  | ukLarge | UK      | [2..30] | ${shipping.uk.large:9.99} |
+              ]]></rows>
+          </rulii:decisionTable>
+
+        An input reads the binding of its own name, the binding named by binding="...", or the
+        value of expr="..." (one or the other). Rows are a pipe grid in the element's text, or
+        file="..." names a pipe grid or .csv file: a path relative to this file, classpath: or
+        file:, read once when the table is built. ${key:default} placeholders resolve in literal
+        cells and output defaults as they do in scripts.
+    -->
+    <element name="decisionTable">
+        <complexType>
+            <sequence>
+                <element name="param" type="rulii:paramType" minOccurs="0" maxOccurs="unbounded"/>
+                <element name="pre-condition" type="rulii:conditionType" minOccurs="0"/>
+                <element name="initializer" type="rulii:actionType" minOccurs="0"/>
+                <element name="input" maxOccurs="unbounded">
+                    <complexType>
+                        <attribute name="name" type="string" use="required"/>
+                        <attribute name="type" type="string" use="required"/>
+                        <attribute name="binding" type="string"/>
+                        <attribute name="expr" type="string"/>
+                        <attribute name="language" type="string"/>
+                        <attribute name="allowedValues" type="string"/>
+                    </complexType>
+                </element>
+                <element name="output" maxOccurs="unbounded">
+                    <complexType>
+                        <attribute name="name" type="string" use="required"/>
+                        <attribute name="type" type="string" use="required"/>
+                        <attribute name="default" type="string"/>
+                        <attribute name="language" type="string"/>
+                        <attribute name="allowedValues" type="string"/>
+                    </complexType>
+                </element>
+                <element name="rows">
+                    <complexType>
+                        <simpleContent>
+                            <extension base="string">
+                                <attribute name="file" type="string"/>
+                            </extension>
+                        </simpleContent>
+                    </complexType>
+                </element>
+                <element name="finalizer" type="rulii:actionType" minOccurs="0"/>
+                <element name="error-handler" type="rulii:functionType" minOccurs="0"/>
+            </sequence>
+            <attribute name="name" type="string" use="required"/>
+            <attribute name="description" type="string"/>
+            <attribute name="category" type="string"/>
+            <attribute name="tags" type="string"/>
+            <attribute name="language" type="string"/>
+            <attribute name="hitPolicy" type="rulii:hitPolicyType" default="FIRST"/>
+            <attribute name="noMatch" type="rulii:noMatchPolicyType" default="EMPTY"/>
+            <!-- Terse forms of the hook child elements, as on <ruleset>. -->
+            <attribute name="pre-condition" type="string"/>
+            <attribute name="initializer" type="string"/>
+            <attribute name="finalizer" type="string"/>
+        </complexType>
+    </element>
+
+    <simpleType name="hitPolicyType">
+        <restriction base="string">
+            <enumeration value="FIRST"/>
+            <enumeration value="UNIQUE"/>
+            <enumeration value="COLLECT"/>
+        </restriction>
+    </simpleType>
+
+    <simpleType name="noMatchPolicyType">
+        <restriction base="string">
+            <enumeration value="EMPTY"/>
+            <enumeration value="ERROR"/>
+        </restriction>
+    </simpleType>
+
     <!-- ==================== RuleFlow Element ==================== -->
 
     <!--

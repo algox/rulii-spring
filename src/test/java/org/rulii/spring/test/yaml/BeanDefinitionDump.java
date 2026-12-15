@@ -17,6 +17,7 @@
  */
 package org.rulii.spring.test.yaml;
 
+import org.rulii.spring.definition.DecisionTableFactoryBean;
 import org.springframework.beans.PropertyValue;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.config.BeanDefinitionHolder;
@@ -64,6 +65,12 @@ final class BeanDefinitionDump {
         if (o instanceof Number || o instanceof Boolean || o instanceof Enum<?> || o instanceof Class<?>) return String.valueOf(o);
         if (o instanceof RuntimeBeanReference r) return "ref(" + r.getBeanName() + ")";
         if (o instanceof TypedStringValue t) return "typed(" + t.getValue() + "|" + t.getTargetTypeName() + ")";
+        if (o instanceof DecisionTableFactoryBean.RowsDefinition rows) {
+            // sources aside: the line the text starts on, and the indentation XML and YAML give it
+            String text = rows.text() == null ? null : String.join("\n", rows.text().lines().map(String::strip)
+                    .filter(line -> !line.isEmpty()).toList());
+            return "rows(text=" + render(text, seen, indent) + ", file=" + render(rows.file(), seen, indent) + ")";
+        }
         if (seen.containsKey(o)) return "<cycle " + o.getClass().getSimpleName() + ">";
         seen.put(o, true);
         String next = indent + "  ";

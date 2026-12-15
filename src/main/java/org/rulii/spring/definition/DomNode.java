@@ -118,6 +118,13 @@ final class DomNode implements RuliiNode {
         return element.getTextContent();
     }
 
+    /** The element's own text starts where its start tag does: the text runs on from the tag. */
+    @Override
+    public int textLine() {
+        Integer line = LineTrackingDocumentLoader.lineOf(element);
+        return line != null ? line : 0;
+    }
+
     @Override
     public RuliiNode fileLevel(String name) {
         NodeList list = element.getOwnerDocument().getElementsByTagNameNS(RuliiNamespaceHandler.NAMESPACE_URI, name);

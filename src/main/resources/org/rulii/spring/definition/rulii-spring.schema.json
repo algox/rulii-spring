@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://www.rulii.org/spring/rulii-spring.schema.json",
   "title": "rulii rule file",
-  "description": "Rules, validation rules, validators, rule sets and rule flows for rulii-spring, in YAML or JSON. Load with @RuleScan(yamlLocations = ...). Generated from the reader's own specification; do not edit.",
+  "description": "Rules, validation rules, validators, rule sets, rule flows and decision tables for rulii-spring, in YAML or JSON. Load with @RuleScan(yamlLocations = ...). Generated from the reader's own specification; do not edit.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -97,6 +97,20 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/ruleflow"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "decisionTables": {
+      "description": "Decision tables: input and output columns, a hit policy and rows, as text or from a file.",
+      "anyOf": [
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/decisionTable"
           }
         },
         {
@@ -4454,6 +4468,190 @@
               "$ref": "#/$defs/scalar"
             },
             "type": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "decisionTable": {
+      "description": "A decision table: each row is a rule; the hit policy (FIRST, UNIQUE, COLLECT) decides which rows give the result.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "description": {
+          "$ref": "#/$defs/scalar"
+        },
+        "category": {
+          "$ref": "#/$defs/scalar"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        },
+        "hitPolicy": {
+          "enum": ["FIRST", "UNIQUE", "COLLECT"],
+          "default": "FIRST"
+        },
+        "noMatch": {
+          "enum": ["EMPTY", "ERROR"],
+          "default": "EMPTY"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/param"
+              }
+            },
+            {
+              "$ref": "#/$defs/param"
+            }
+          ]
+        },
+        "preCondition": {
+          "$ref": "#/$defs/script"
+        },
+        "initializer": {
+          "$ref": "#/$defs/script"
+        },
+        "inputs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/input"
+              }
+            },
+            {
+              "$ref": "#/$defs/input"
+            }
+          ]
+        },
+        "outputs": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/output"
+              }
+            },
+            {
+              "$ref": "#/$defs/output"
+            }
+          ]
+        },
+        "rows": {
+          "$ref": "#/$defs/rows"
+        },
+        "finalizer": {
+          "$ref": "#/$defs/script"
+        },
+        "errorHandler": {
+          "$ref": "#/$defs/script"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "input": {
+      "description": "An input column: the binding of its name, another binding, or the value of expr.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "type": {
+          "$ref": "#/$defs/scalar"
+        },
+        "binding": {
+          "$ref": "#/$defs/scalar"
+        },
+        "expr": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowedValues": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        }
+      },
+      "required": ["name", "type"],
+      "additionalProperties": false
+    },
+    "output": {
+      "description": "An output column, with an optional default for when no row matches.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "type": {
+          "$ref": "#/$defs/scalar"
+        },
+        "default": {
+          "$ref": "#/$defs/scalar"
+        },
+        "language": {
+          "$ref": "#/$defs/scalar"
+        },
+        "allowedValues": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/scalar"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          ]
+        }
+      },
+      "required": ["name", "type"],
+      "additionalProperties": false
+    },
+    "rows": {
+      "description": "The rows: a pipe grid as text, or { file: ... } naming a pipe grid or .csv file (relative to this file, classpath: or file:).",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/scalar"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
               "$ref": "#/$defs/scalar"
             }
           },

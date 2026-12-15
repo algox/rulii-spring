@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:r="http://www.rulii.org/schema/rulii"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.rulii.org/schema/rulii
+           https://www.rulii.org/spring/rulii-spring.xsd">
+
+    <r:decisionTable name="BadCell">
+        <r:input name="total" type="java.math.BigDecimal"/>
+        <r:output name="b" type="java.lang.String"/>
+        <r:rows><![CDATA[
+        | total | b |
+        | < 10  | small |
+        | lots  | big   |
+        ]]></r:rows>
+    </r:decisionTable>
+
+</beans>

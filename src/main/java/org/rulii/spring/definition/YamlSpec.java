@@ -126,7 +126,8 @@ final class YamlSpec {
 
     /** Top-level keys of a file. */
     static final String SCRIPTING = "scripting", DEFAULTS = "defaults", IMPORTS = "imports", RULES = "rules",
-            VALIDATION_RULES = "validationRules", VALIDATORS = "validators", RULESETS = "rulesets", RULEFLOWS = "ruleflows";
+            VALIDATION_RULES = "validationRules", VALIDATORS = "validators", RULESETS = "rulesets", RULEFLOWS = "ruleflows",
+            DECISION_TABLES = "decisionTables";
 
     static final Element SCRIPTING_SPEC = new Element("scripting").defaultValue("defaultLanguage", "el");
     static final Element DEFAULTS_SPEC = new Element("defaults").attributes("category", "tags").listAttribute("tags");
@@ -136,6 +137,7 @@ final class YamlSpec {
     static final Map<String, Element> COMMANDS = new LinkedHashMap<>();
     static final Element RULESET = ruleset();
     static final Element RULEFLOW = ruleflow();
+    static final Element DECISION_TABLE = decisionTable();
 
     private YamlSpec() {
         super();
@@ -335,6 +337,30 @@ final class YamlSpec {
                 .child(returning);
         result.commands = true;
         return result;
+    }
+
+    private static Element decisionTable() {
+        Element input = new Element("input").required("name", "type")
+                .attributes("binding", "expr", "language", "allowedValues").listAttribute("allowedValues");
+        Element output = new Element("output").required("name", "type")
+                .attributes("default", "language", "allowedValues").listAttribute("allowedValues");
+        Element rows = new Element("rows").attributes("file");
+        rows.text = true;
+
+        return named("decisionTable")
+                .defaultValue("hitPolicy", "FIRST")
+                .defaultValue("noMatch", "EMPTY")
+                .attributes("language")
+                .allowed("hitPolicy", "FIRST", "UNIQUE", "COLLECT")
+                .allowed("noMatch", "EMPTY", "ERROR")
+                .children(param(), "params")
+                .child(script("pre-condition"))
+                .child(script("initializer"))
+                .children(input, "inputs")
+                .children(output, "outputs")
+                .child(rows)
+                .child(script("finalizer"))
+                .child(script("error-handler"));
     }
 
     private static Element timed(Element element) {
