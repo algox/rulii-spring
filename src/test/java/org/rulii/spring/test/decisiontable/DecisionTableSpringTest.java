@@ -79,11 +79,33 @@ class DecisionTableSpringTest {
     static class YamlConfig {
     }
 
+    @Configuration
+    @EnableAutoConfiguration
+    @RuleScan(xmlLocations = "classpath:rules/decision-table")
+    static class XmlFolderConfig {
+    }
+
+    @Configuration
+    @EnableAutoConfiguration
+    @RuleScan(yamlLocations = "classpath:yaml/twins/decision-table")
+    static class YamlFolderConfig {
+    }
+
+    @Configuration
+    @EnableAutoConfiguration
+    @RuleScan(xmlLocations = "file:src/test/resources/" + XML)
+    static class XmlFileConfig {
+    }
+
     private static AnnotationConfigApplicationContext context(String format) {
+        return context("xml".equals(format) ? XmlConfig.class : YamlConfig.class);
+    }
+
+    private static AnnotationConfigApplicationContext context(Class<?> config) {
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("decision-table-test",
                 Map.of("shipping.uk.large", "12.50", "discount.silver", "0.07")));
-        context.register("xml".equals(format) ? XmlConfig.class : YamlConfig.class);
+        context.register(config);
         context.refresh();
         return context;
     }
@@ -226,6 +248,29 @@ class DecisionTableSpringTest {
             RuleFlow<?> flow = context.getBean(RuleRegistry.class).getRuleFlow("quoteFlow");
             Object fee = flow.run(country -> "UK", parcelWeight -> new BigDecimal("1"), service -> "STANDARD");
             assertEquals(new BigDecimal("4.99"), fee);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"xmlFolder", "yamlFolder", "xmlFile"})
+    void aRowsFileIsCsvAndNamedAsWrittenHoweverItsFileIsFound(String how) {
+        Class<?> config = switch (how) {
+            case "xmlFolder" -> XmlFolderConfig.class;
+            case "yamlFolder" -> YamlFolderConfig.class;
+            default -> XmlFileConfig.class;
+        };
+        String csv = switch (how) {
+            case "xmlFolder" -> "classpath:rules/decision-table/discount.csv";
+            case "yamlFolder" -> "classpath:yaml/twins/decision-table/discount.csv";
+            default -> "file:src/test/resources/rules/decision-table/discount.csv";
+        };
+        try (AnnotationConfigApplicationContext context = context(config)) {
+            DecisionTable discount = table(context, "discount");
+            assertEquals(List.of("goldBig", "gold", "silver"),
+                    discount.getRows().stream().map(DecisionRow::getId).limit(3).toList(), "read as CSV");
+            DecisionRow gold = discount.getRows().get(1);
+            assertEquals(csv, gold.getSourceName(), "the same name on every machine");
+            assertEquals(3, gold.getLine());
         }
     }
 }

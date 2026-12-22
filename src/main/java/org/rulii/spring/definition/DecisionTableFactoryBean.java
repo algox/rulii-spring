@@ -40,6 +40,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.util.ClassUtils;
+import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -145,7 +146,7 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
             builder.rows(rows.text(), source != null ? source.getFileName() : null, rows.line());
         } else if (rows != null && rows.file() != null) {
             Resource resource = rowsResource(rows.file(), declaredAt);
-            String label = XmlSource.location(resource);
+            String label = rowsLabel(rows.file(), source);
             if (!resource.exists()) {
                 throw new DecisionTableException("Decision table [" + name + "]: no rows file at [" + label + "]"
                         + where(declaredAt) + ".");
@@ -179,6 +180,17 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
         if (Path.of(file).isAbsolute()) return new FileSystemResource(file);
         Resource declaring = declaringResource();
         return declaring != null ? declaring.createRelative(file) : resourceLoader.getResource(file);
+    }
+
+    /**
+     * The name the rows file is known by: as written in the rule file, relative to the declaring file's label, so it
+     * is the same on every machine (a folder scan resolves to absolute file or jar URLs) and ends in the file's name,
+     * which tells CSV from a pipe grid.
+     */
+    private static String rowsLabel(String file, SourceDefinition source) {
+        if (file.startsWith("classpath:") || file.startsWith("file:") || Path.of(file).isAbsolute()
+                || source == null || source.getFileName() == null) return file;
+        return StringUtils.cleanPath(StringUtils.applyRelativePath(source.getFileName(), file));
     }
 
     private Resource declaringResource() {
