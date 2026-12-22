@@ -24,6 +24,9 @@ import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionReaderUtils;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.EnvironmentCapable;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
@@ -42,7 +45,9 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -65,28 +70,40 @@ public class YamlRuleReader {
 
     private final BeanDefinitionRegistry registry;
     private final ResourceLoader resourceLoader;
+    private final Environment environment;
     private final Function<Resource, String> locator;
     private final Deque<String> loading = new ArrayDeque<>();
+    // Every file read, so a file reached twice (scanned and imported, or imported by two files) registers once.
+    private final Set<String> loaded = new HashSet<>();
 
     /**
-     * @param registry where the definitions are registered.
+     * @param registry where the definitions are registered; its environment, when it has one (an application context
+     *                 does), is the one XML imports read their {@code <beans profile="...">} sections against, as
+     *                 Spring's own readers take it.
      */
     public YamlRuleReader(BeanDefinitionRegistry registry) {
-        this(registry, new DefaultResourceLoader(), XmlSource::location);
+        this(registry, new DefaultResourceLoader(),
+                registry instanceof EnvironmentCapable capable ? capable.getEnvironment() : new StandardEnvironment(),
+                XmlSource::location);
     }
 
     /**
      * @param registry       where the definitions are registered.
      * @param resourceLoader resolves {@code imports} written with a prefix ({@code classpath:...}).
+     * @param environment    the application's environment: XML files imported from YAML read their
+     *                       {@code <beans profile="...">} sections against its active profiles.
      * @param locator        the label a file is known by in sources and errors.
      */
-    public YamlRuleReader(BeanDefinitionRegistry registry, ResourceLoader resourceLoader, Function<Resource, String> locator) {
+    public YamlRuleReader(BeanDefinitionRegistry registry, ResourceLoader resourceLoader, Environment environment,
+                          Function<Resource, String> locator) {
         super();
         Assert.notNull(registry, "registry cannot be null.");
         Assert.notNull(resourceLoader, "resourceLoader cannot be null.");
+        Assert.notNull(environment, "environment cannot be null.");
         Assert.notNull(locator, "locator cannot be null.");
         this.registry = registry;
         this.resourceLoader = resourceLoader;
+        this.environment = environment;
         this.locator = locator;
     }
 
@@ -103,7 +120,8 @@ public class YamlRuleReader {
     }
 
     /**
-     * Reads a file and the files it imports, registering every definition in them.
+     * Reads a file and the files it imports, registering every definition in them. A file this reader has already
+     * read (scanned and imported, or imported by two files) is skipped: each file registers once.
      *
      * @param resource the file.
      * @return the number of definitions registered, imports included.
@@ -117,6 +135,7 @@ public class YamlRuleReader {
         if (loading.contains(identity)) {
             throw YamlTranslator.failure(resource, location, 0, "Import cycle: [" + location + "] imports itself, directly or through other files.");
         }
+        if (!loaded.add(identity)) return 0;
 
         loading.push(identity);
         try {
@@ -152,6 +171,9 @@ public class YamlRuleReader {
 
         if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".xml")) {
             XmlBeanDefinitionReader reader = new XmlBeanDefinitionReader(registry);
+            // The registry alone is often not EnvironmentCapable: without this the reader falls back to a fresh
+            // StandardEnvironment and silently skips <beans profile="..."> sections (as RuleRegistrar notes).
+            reader.setEnvironment(environment);
             reader.setResourceLoader(resourceLoader);
             reader.setDocumentLoader(new LineTrackingDocumentLoader());
             reader.setSourceExtractor(new XmlSourceExtractor(locator));

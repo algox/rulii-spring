@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -52,6 +53,11 @@ final class YamlTranslator {
 
     private static final Set<Tag> SCALAR_TAGS = Set.of(Tag.STR, Tag.INT, Tag.FLOAT, Tag.BOOL, Tag.NULL, Tag.TIMESTAMP);
     private static final Set<String> TRUE = Set.of("true", "yes", "on");
+    private static final Set<String> FALSE = Set.of("false", "no", "off");
+    /** What a boolean attribute holds once read: the XML schema's boolean values. */
+    private static final Set<String> BOOLEAN_VALUES = Set.of("true", "false", "1", "0");
+    /** A whole number or a comma list of them, as the XML schema's int, long and int list types. */
+    private static final Pattern INTEGERS = Pattern.compile("\\s*-?\\d+(\\s*,\\s*-?\\d+)*\\s*");
 
     /**
      * An {@code imports} entry.
@@ -129,7 +135,9 @@ final class YamlTranslator {
         YamlNode node = new YamlNode(spec.name, key, line(value), root);
 
         if (value == null || isNull(value)) {
-            if (spec.script && !spec.emptyAllowed) throw emptyScript(key, value);
+            // A script left empty is an error even where an empty element means something (returning: {} returns the
+            // flow's context): a null here is most often a script that started with an unquoted #.
+            if (spec.script) throw emptyScript(key, value);
         } else if (value instanceof ScalarNode) {
             String text = scalar(value, key);
             if (spec.text) {
@@ -194,6 +202,23 @@ final class YamlTranslator {
             }
         }
 
+        // The XML schema's types, which an XML file gets from validation.
+        for (String attribute : spec.booleans) {
+            String value = node.attribute(attribute);
+            if (StringUtils.hasText(value) && !BOOLEAN_VALUES.contains(value)) {
+                throw fail("[" + YamlSpec.yamlKey(attribute) + "] in " + node.key() + " is true or false (yes/no, on/off, 1/0), not ["
+                        + value + "].", at);
+            }
+        }
+        for (String attribute : spec.integers) {
+            String value = node.attribute(attribute);
+            if (StringUtils.hasText(value) && !value.contains("${") && !INTEGERS.matcher(value).matches()) {
+                throw fail("[" + YamlSpec.yamlKey(attribute) + "] in " + node.key() + " is a whole number"
+                        + (attribute.equals("versions") || attribute.equals("variants") ? " or a comma list of them" : "")
+                        + ", not [" + value + "].", at);
+            }
+        }
+
         spec.allowedValues.forEach((attribute, values) -> {
             String value = node.attribute(attribute);
             if (StringUtils.hasText(value) && !value.contains("${") && !values.contains(value)) {
@@ -209,7 +234,7 @@ final class YamlTranslator {
             return;
         }
         if (value instanceof ScalarNode) {
-            String text = scalar(value, key);
+            String text = attributeText(spec, attribute, value, key);
             if ("expr".equals(attribute) && !StringUtils.hasText(text)) throw emptyScript(key, value);
             node.setAttribute(attribute, text);
         } else if (value instanceof SequenceNode sequence && spec.listAttributes.contains(attribute)) {
@@ -312,13 +337,26 @@ final class YamlTranslator {
         return key;
     }
 
-    /** A scalar as the parsers read it: YAML's booleans (true/yes/on, false/no/off) as true and false. */
+    /**
+     * A scalar as written (YAML 1.1 reads an unquoted yes/no/on/off as a boolean: its text is kept, so {@code NO}
+     * stays {@code NO}); null as empty. Only a boolean attribute reads the boolean forms: see {@link #attributeText}.
+     */
     private String scalar(Node node, String key) {
         if (!(node instanceof ScalarNode scalar)) throw fail("[" + key + "] takes a single value.", node);
         if (!SCALAR_TAGS.contains(scalar.getTag())) throw unsupportedTag(scalar);
-        if (scalar.getTag().equals(Tag.BOOL)) return TRUE.contains(scalar.getValue().toLowerCase(Locale.ROOT)) ? "true" : "false";
         if (scalar.getTag().equals(Tag.NULL)) return "";
         return scalar.getValue();
+    }
+
+    /**
+     * An attribute's scalar: where the attribute is boolean, YAML's boolean forms (true/yes/on, false/no/off, any
+     * case, quoted or not: JSON has no yes) as true and false; anything else as written, checked in {@link #finish}.
+     */
+    private String attributeText(YamlSpec.Element spec, String attribute, Node node, String key) {
+        String text = scalar(node, key);
+        if (!spec.booleans.contains(attribute)) return text;
+        String form = text.strip().toLowerCase(Locale.ROOT);
+        return TRUE.contains(form) ? "true" : FALSE.contains(form) ? "false" : text;
     }
 
     private void checkTag(Node node, Tag expected) {
@@ -334,7 +372,8 @@ final class YamlTranslator {
     }
 
     private BeanDefinitionParsingException emptyScript(String key, Node at) {
-        return fail("[" + key + "] is empty. Quote a script that starts with #: an unquoted # starts a YAML comment.", at);
+        return fail("[" + key + "] is empty. Quote a script that starts with #: an unquoted # starts a YAML comment."
+                + ("returning".equals(key) ? " To return the flow's context, write returning: {}." : ""), at);
     }
 
     /** The line a scalar's text starts on: a block scalar ({@code |}, {@code >}) starts on the line after its indicator. */

@@ -1,0 +1,4 @@
+# a imports b and c, which both import common (YamlRuleReaderTest): common registers once.
+imports:
+  - b.yaml
+  - c.yaml

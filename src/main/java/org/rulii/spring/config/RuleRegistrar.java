@@ -52,8 +52,10 @@ import org.springframework.util.MultiValueMap;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -340,6 +342,9 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
         }
 
         ResourcePatternResolver resolver = ResourcePatternUtils.getResourcePatternResolver(getResourceLoader());
+        // Every file the locations name, first, then one load: a file reached twice (by two locations, or scanned
+        // and imported) registers once, under its scan label.
+        Map<Resource, String> files = new LinkedHashMap<>();
 
         for (String location : yamlLocations) {
             boolean pattern = location.contains("*");
@@ -368,9 +373,10 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
                     }
 
                     String label = labelFor(location, explicitFile, resource);
-                    LOGGER.info("Loading YAML rule file [" + label + "]");
-                    YamlRuleFiles.load(resource, label, registry, getResourceLoader());
-                    loaded.add(label);
+                    if (files.putIfAbsent(resource, label) == null) {
+                        LOGGER.info("Loading YAML rule file [" + label + "]");
+                        loaded.add(label);
+                    }
                     found = true;
                 }
 
@@ -379,6 +385,8 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
                 throw new UnrulyException("Failed to resolve YAML rule files at location [" + location + "]", e);
             }
         }
+
+        if (!files.isEmpty()) YamlRuleFiles.load(files, registry, getResourceLoader(), getEnvironment());
 
         return loaded;
     }

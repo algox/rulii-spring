@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:r="http://www.rulii.org/schema/rulii"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.rulii.org/schema/rulii
+           https://www.rulii.org/spring/rulii-spring.xsd">
+    <!-- Imported from profile-import-test.yaml: present only with the "prod" profile active. -->
+    <beans profile="prod">
+        <r:rule name="ProdOnlyRule"><r:given>#ctx.value &lt; 0</r:given></r:rule>
+    </beans>
+</beans>

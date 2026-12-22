@@ -20,8 +20,13 @@ package org.rulii.spring.config;
 import org.rulii.spring.definition.XmlSource;
 import org.rulii.spring.definition.YamlRuleReader;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
+
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The only place {@link RuleRegistrar} reaches {@link YamlRuleReader}. The reader uses SnakeYAML,
@@ -43,18 +48,34 @@ final class YamlRuleFiles {
     }
 
     /**
-     * Reads one file, and the files it imports, into the registry.
+     * Reads the files a scan found, and the files they import, into the registry, through one reader: a file reached
+     * more than once (scanned and imported, or imported by two files) registers once, and is known by its scan label
+     * whichever way reaches it first.
      *
-     * @param resource       the file.
-     * @param label          the label the file is known by in sources and errors; imported files
-     *                       get their default label.
+     * @param files          the files found, in load order, with the label each is known by in sources and errors;
+     *                       files reached only by an import get their default label.
      * @param registry       where the definitions are registered.
      * @param resourceLoader resolves imports written with a prefix.
+     * @param environment    the application's environment, for the profiles of imported XML files.
      * @return the number of definitions registered.
      */
-    static int load(Resource resource, String label, BeanDefinitionRegistry registry, ResourceLoader resourceLoader) {
-        YamlRuleReader reader = new YamlRuleReader(registry, resourceLoader,
-                r -> r.equals(resource) ? label : XmlSource.location(r));
-        return reader.loadDefinitions(resource);
+    static int load(Map<Resource, String> files, BeanDefinitionRegistry registry, ResourceLoader resourceLoader,
+                    Environment environment) {
+        Map<String, String> labels = new HashMap<>();
+        files.forEach((resource, label) -> labels.putIfAbsent(identity(resource), label));
+        YamlRuleReader reader = new YamlRuleReader(registry, resourceLoader, environment,
+                r -> labels.getOrDefault(identity(r), XmlSource.location(r)));
+        int count = 0;
+        for (Resource resource : files.keySet()) count += reader.loadDefinitions(resource);
+        return count;
+    }
+
+    /** A file's identity, as the reader keys it: its URI. */
+    private static String identity(Resource resource) {
+        try {
+            return resource.getURI().toString();
+        } catch (IOException e) {
+            return resource.getDescription();
+        }
     }
 }

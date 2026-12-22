@@ -25,9 +25,13 @@ import org.rulii.rule.Rule;
 import org.rulii.rule.RuleExecutionStatus;
 import org.rulii.ruleflow.RuleFlow;
 import org.rulii.ruleset.RuleSet;
+import org.rulii.spring.annotation.RuleScan;
 import org.rulii.spring.definition.YamlRuleReader;
 import org.rulii.validation.ValidationException;
 import org.springframework.beans.factory.BeanDefinitionStoreException;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
@@ -150,6 +154,34 @@ class YamlRuleReaderTest {
         }
     }
 
+
+    @Test
+    void yamlBooleanFormsAreBooleansOnlyForBooleanAttributes() {
+        String yaml = """
+                validators:
+                  - in: { name: NordicCountry, binding: country, items: [SE, NO, DK] }
+                  - assertEquals: { name: SwitchOff, binding: state, value: off }
+                  - decimalMin: { name: AtLeastFive, binding: amount, min: "5", inclusive: on }
+                """;
+        Resource resource = new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8), "inline");
+        try (GenericApplicationContext context = load(resource)) {
+            Rule nordic = context.getBean("NordicCountry", Rule.class);
+            Bindings norway = Bindings.builder().standard();
+            norway.bind("country", "NO");
+            assertTrue(nordic.isTrue(context(norway)), "NO stays NO");
+            Bindings falseText = Bindings.builder().standard();
+            falseText.bind("country", "false");
+            assertFalse(nordic.isTrue(context(falseText)), "not read as false");
+
+            Bindings off = Bindings.builder().standard();
+            off.bind("state", "off");
+            assertTrue(context.getBean("SwitchOff", Rule.class).isTrue(context(off)), "off stays off");
+
+            Bindings five = Bindings.builder().standard();
+            five.bind("amount", new java.math.BigDecimal("5"));
+            assertTrue(context.getBean("AtLeastFive", Rule.class).isTrue(context(five)), "inclusive: on is true");
+        }
+    }
     @Test
     void ruleFlowRunsEveryCommandKind() {
         try (GenericApplicationContext context = load("yaml/reader-test.yaml")) {
@@ -326,6 +358,105 @@ class YamlRuleReaderTest {
         }
     }
 
+
+    @Test
+    void aNullReturningIsAnEmptyScript() {
+        for (String value : List.of("#ctx.status", "", "~")) {
+            String message = failure("ruleflows:\n  - name: F\n    commands:\n      - exit\n    returning: " + value + "\n");
+            assertTrue(message.contains("[returning] is empty. Quote a script that starts with #: an unquoted # starts a "
+                    + "YAML comment. To return the flow's context, write returning: {}."), message);
+            assertTrue(message.contains("inline]:5]"), message);
+        }
+        try (GenericApplicationContext context = load(new ByteArrayResource(
+                "ruleflows:\n  - name: F\n    commands:\n      - execute: \"#ctx.seen = true\"\n    returning: \"#ctx.status\"\n"
+                        .getBytes(StandardCharsets.UTF_8), "inline"))) {
+            Bindings bindings = Bindings.builder().standard();
+            bindings.bind("status", "DONE");
+            assertEquals("DONE", context.getBean("F", RuleFlow.class).run(context(bindings)), "a quoted script is a script");
+        }
+    }
+
+    @Configuration
+    @EnableAutoConfiguration
+    @RuleScan(yamlLocations = "classpath:yaml/profile/profile-import-test.yaml")
+    static class ProfileImportConfig {
+    }
+
+    @Test
+    void xmlImportedFromYamlHonoursTheActiveProfiles() {
+        for (boolean prod : new boolean[] {true, false}) {
+            try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+                if (prod) context.getEnvironment().setActiveProfiles("prod");
+                context.register(ProfileImportConfig.class);
+                context.refresh();
+                assertTrue(context.containsBean("AlwaysThereRule"));
+                assertEquals(prod, context.containsBean("ProdOnlyRule"), "the imported <beans profile=\"prod\"> section, prod=" + prod);
+            }
+        }
+
+        GenericApplicationContext plain = new GenericApplicationContext();
+        plain.getEnvironment().setActiveProfiles("prod");
+        new YamlRuleReader(plain).loadDefinitions(new ClassPathResource("yaml/profile/profile-import-test.yaml"));
+        assertTrue(plain.containsBeanDefinition("ProdOnlyRule"), "a context given directly lends its environment");
+    }
+
+    @Test
+    void booleanAndWholeNumberValuesAreCheckedWhereTheyAreRead() {
+        String misspelt = failure("rulesets:\n  - name: S\n    validating: ture\n    rules:\n      - notNull: { name: N, binding: x }\n");
+        assertTrue(message(misspelt, "[validating] in ruleset is true or false (yes/no, on/off, 1/0), not [ture]."), misspelt);
+        assertTrue(misspelt.contains("inline]:"), misspelt);
+
+        String option = failure("validators:\n  - notNull: { name: N, binding: x, failOnNull: maybe }\n");
+        assertTrue(message(option, "[failOnNull] in notNull is true or false (yes/no, on/off, 1/0), not [maybe]."), option);
+
+        String timeout = failure("ruleflows:\n  - name: F\n    commands:\n      - awaitAll: { names: [a], timeout: 5s }\n");
+        assertTrue(message(timeout, "[timeout] in awaitAll is a whole number, not [5s]."), timeout);
+        assertTrue(timeout.contains("inline]:4]"), timeout);
+
+        String size = failure("validators:\n  - size: { name: N, binding: x, min: two, max: 5 }\n");
+        assertTrue(message(size, "[min] in size is a whole number, not [two]."), size);
+
+        String json = "{\"rulesets\": [{\"name\": \"J\", \"validating\": \"yes\", \"rules\": [{\"notNull\": {\"name\": \"JN\", \"binding\": \"x\"}}]}]}";
+        try (GenericApplicationContext context = load(new ByteArrayResource(json.getBytes(StandardCharsets.UTF_8), "inline.json"))) {
+            assertTrue(context.getBean("J", RuleSet.class).getDefinition().isValidating(), "JSON's \"yes\" is a boolean form");
+        }
+        assertDoesNotThrow(() -> new YamlRuleReader(new GenericApplicationContext()).loadDefinitions(new ByteArrayResource(("validators:\n"
+                + "  - size: { name: P, binding: x, min: \"${p.min:1}\", max: 5 }\n"
+                + "  - uuid: { name: U, binding: x, variants: \"1,2\" }\n").getBytes(StandardCharsets.UTF_8), "inline")),
+                "a placeholder and a comma list read");
+    }
+
+    private static boolean message(String message, String expected) {
+        return message.contains(expected);
+    }
+
+    @Configuration
+    @EnableAutoConfiguration
+    @RuleScan(yamlLocations = "classpath:yaml/scan-import/")
+    static class ScanImportConfig {
+    }
+
+    @Test
+    void aFileScannedAndImportedRegistersOnceUnderItsScanLabel() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.setAllowBeanDefinitionOverriding(false);       // as Spring Boot does
+            context.register(ScanImportConfig.class);
+            context.refresh();
+            assertTrue(context.containsBean("OrdersRule"));
+            Rule common = context.getBean("CommonRule", Rule.class);
+            assertEquals("classpath:yaml/scan-import/common.yaml", common.getDefinition().getSource().getFileName(),
+                    "the scan's label, whichever way reached the file first");
+        }
+    }
+
+    @Test
+    void aFileImportedTwiceRegistersOnce() {
+        GenericApplicationContext context = new GenericApplicationContext();
+        context.setAllowBeanDefinitionOverriding(false);
+        int count = new YamlRuleReader(context).loadDefinitions(new ClassPathResource("yaml/diamond/a.yaml"));
+        assertEquals(3, count, "DiamondB, DiamondC and DiamondCommon once");
+        assertTrue(context.containsBeanDefinition("DiamondCommon"));
+    }
     @Test
     void aScriptMapWithoutExprIsExplainedInYamlTerms() {
         String message = failure("rules:\n  - { name: A, given: { language: el } }\n");

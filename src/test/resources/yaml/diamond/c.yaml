@@ -1,0 +1,5 @@
+imports:
+  - common.yaml
+rules:
+  - name: DiamondC
+    given: "#ctx.value > 2"

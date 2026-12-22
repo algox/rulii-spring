@@ -1,0 +1,6 @@
+# Scanned with common.yaml, which it also imports (YamlRuleReaderTest): common registers once.
+imports:
+  - common.yaml
+rules:
+  - name: OrdersRule
+    given: "#ctx.value > 1"

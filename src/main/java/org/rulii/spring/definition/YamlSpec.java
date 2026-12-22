@@ -45,6 +45,10 @@ final class YamlSpec {
         final Map<String, String> defaults = new LinkedHashMap<>();
         final Map<String, Set<String>> allowedValues = new LinkedHashMap<>();
         final Set<String> listAttributes = new LinkedHashSet<>();
+        /** Attributes the XML schema types as boolean: YAML's boolean forms (yes, on, ...) are read as true/false there only. */
+        final Set<String> booleans = new LinkedHashSet<>();
+        /** Attributes the XML schema types as a whole number (or a comma list of them), a placeholder allowed. */
+        final Set<String> integers = new LinkedHashSet<>();
         final Map<String, Child> children = new LinkedHashMap<>();
         /** The element has a text body (a script, or an item's value). */
         boolean text;
@@ -93,6 +97,18 @@ final class YamlSpec {
             return this;
         }
 
+        Element booleans(String... names) {
+            Collections.addAll(attributes, names);
+            Collections.addAll(booleans, names);
+            return this;
+        }
+
+        Element integers(String... names) {
+            Collections.addAll(attributes, names);
+            Collections.addAll(integers, names);
+            return this;
+        }
+
         Element child(Element child) {
             children.put(child.name, new Child(child, false, yamlKey(child.name)));
             return this;
@@ -131,6 +147,12 @@ final class YamlSpec {
 
     static final Element SCRIPTING_SPEC = new Element("scripting").defaultValue("defaultLanguage", "el");
     static final Element DEFAULTS_SPEC = new Element("defaults").attributes("category", "tags").listAttribute("tags");
+    /** The validator options the XML schema types as boolean (kept equal to it by YamlSpecXsdDriftTest); before PREDEFINED. */
+    private static final Set<String> VALIDATOR_BOOLEANS = Set.of("failOnNull", "inclusive", "allowSpace", "caseSensitive",
+            "allowEmpty", "allowNil", "allowLocal", "allowTopLevelDomain", "anyDomain", "ignoreNonDigitCharacters");
+    /** The validator options the XML schema types as whole numbers whatever the validator (min and max depend on it). */
+    private static final Set<String> VALIDATOR_INTEGERS = Set.of("checkDigitIndex", "startIndex", "endIndex", "multiplier",
+            "weight", "threshold", "port", "maxIntegerDigits", "maxFractionDigits", "versions", "variants");
     static final Element RULE = rule();
     static final Element VALIDATION_RULE = validationRule();
     static final Map<String, Element> PREDEFINED = predefined();
@@ -223,6 +245,11 @@ final class YamlSpec {
                 case "isbn" -> element.allowed("type", "ISBN_10", "ISBN_13", "ANY");
                 default -> { }
             }
+            element.attributes.stream().filter(VALIDATOR_BOOLEANS::contains).forEach(element.booleans::add);
+            element.attributes.stream().filter(VALIDATOR_INTEGERS::contains).forEach(element.integers::add);
+            if (Set.of("min", "max", "size", "codePointLength").contains(type)) {
+                element.attributes.stream().filter(a -> a.equals("min") || a.equals("max")).forEach(element.integers::add);
+            }
             result.put(type, element);
         }
         return Collections.unmodifiableMap(result);
@@ -238,6 +265,7 @@ final class YamlSpec {
         return new Element("param")
                 .required("name", "type")
                 .defaultValue("required", "true")
+                .booleans("required")
                 .attributes("description")
                 .child(script("default-value"));
     }
@@ -257,6 +285,7 @@ final class YamlSpec {
 
         return named("ruleset")
                 .defaultValue("validating", "false")
+                .booleans("validating")
                 .attributes("result-type")
                 .children(param(), "params")
                 .child(script("pre-condition"))
@@ -364,7 +393,7 @@ final class YamlSpec {
     }
 
     private static Element timed(Element element) {
-        return element.attributes("timeout").defaultValue("unit", "seconds")
+        return element.integers("timeout").defaultValue("unit", "seconds")
                 .allowed("unit", "nanoseconds", "microseconds", "milliseconds", "seconds", "minutes", "hours", "days");
     }
 }

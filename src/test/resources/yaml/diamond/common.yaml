@@ -1,0 +1,3 @@
+rules:
+  - name: DiamondCommon
+    given: "#ctx.value > 0"

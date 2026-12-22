@@ -1,0 +1,4 @@
+# Imported by orders.yaml and found by the same folder scan (YamlRuleReaderTest).
+rules:
+  - name: CommonRule
+    given: "#ctx.value > 0"

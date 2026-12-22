@@ -1,0 +1,6 @@
+# Imports an XML file whose rule is only in the "prod" profile (YamlRuleReaderTest).
+imports:
+  - profile-import-test.xml
+rules:
+  - name: AlwaysThereRule
+    given: "#ctx.value > 1"

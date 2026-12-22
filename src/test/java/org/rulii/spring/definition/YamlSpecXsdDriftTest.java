@@ -45,6 +45,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class YamlSpecXsdDriftTest {
 
+    /** The XSD pattern of intListOrPlaceholder: a comma list of whole numbers. */
+    private static final String INT_LIST = "\\s*\\d+(\\s*,\\s*\\d+)*\\s*";
+
     private static final Set<String> FILE_ELEMENTS = Set.of("scripting", "defaults", "rule", "validationRule", "ruleset", "ruleflow",
             "decisionTable");
 
@@ -100,12 +103,18 @@ class YamlSpecXsdDriftTest {
         Set<String> required = new LinkedHashSet<>();
         Map<String, String> defaults = new LinkedHashMap<>();
         Map<String, Set<String>> allowed = new LinkedHashMap<>();
+        Set<String> booleans = new LinkedHashSet<>();
+        Set<String> integers = new LinkedHashSet<>();
         attributes.values().forEach(attr -> {
+            if ("boolean".equals(attr.type().kind())) booleans.add(attr.name());
+            if ("integer".equals(attr.type().kind()) || INT_LIST.equals(attr.type().pattern())) integers.add(attr.name());
             if (attr.required()) required.add(attr.name());
             if (attr.defaultValue() != null) defaults.put(attr.name(), attr.defaultValue());
             if ("enum".equals(attr.type().kind())) allowed.put(attr.name(), new HashSet<>(attr.type().values()));
         });
         same(at + "required attributes", required, spec.required, problems);
+        same(at + "boolean attributes", booleans, spec.booleans, problems);
+        same(at + "integer attributes", integers, spec.integers, problems);
         if (!defaults.equals(spec.defaults)) problems.add(at + "defaults " + spec.defaults + " in YamlSpec, " + defaults + " in the XSD");
         if (!allowed.equals(new LinkedHashMap<>(spec.allowedValues))) {
             problems.add(at + "allowed values " + spec.allowedValues + " in YamlSpec, " + allowed + " in the XSD");
