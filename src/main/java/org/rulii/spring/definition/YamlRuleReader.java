@@ -59,6 +59,9 @@ import java.util.function.Function;
  * <p>Needs SnakeYAML on the classpath (Spring Boot applications have it). The file is only ever read
  * as data: SnakeYAML composes a node tree and no Java object is built from it.</p>
  *
+ * <p>An instance is not thread-safe, and remembers every file it has read (so each registers once): use one per
+ * load, as {@code @RuleScan} does.</p>
+ *
  * <p>Editors can check a file against {@code rulii-spring.schema.json}, shipped beside this class and
  * published at {@code https://www.rulii.org/spring/rulii-spring.schema.json}. A top-level
  * {@code $schema} key naming it is ignored.</p>
