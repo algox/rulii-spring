@@ -26,6 +26,7 @@ import org.rulii.spring.definition.LineTrackingDocumentLoader;
 import org.rulii.spring.definition.XmlSource;
 import org.rulii.spring.definition.XmlSourceExtractor;
 import org.rulii.util.reflect.ObjectFactory;
+import org.rulii.validation.beans.BeanValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -34,6 +35,7 @@ import org.springframework.beans.factory.config.RuntimeBeanReference;
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.beans.factory.support.BeanNameGenerator;
+import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.EnvironmentAware;
 import org.springframework.context.ResourceLoaderAware;
@@ -75,6 +77,7 @@ import java.util.Set;
 public class RuleRegistrar implements ImportBeanDefinitionRegistrar, EnvironmentAware, ResourceLoaderAware {
     private static final Logger LOGGER = LoggerFactory.getLogger(RuleRegistrar.class);
     private static final String SNAKEYAML_CLASS = "org.yaml.snakeyaml.Yaml";
+    private static final String VALIDATION_SERVICE_CLASS = "org.rulii.validation.beans.ValidationService";
 
     private Environment environment;
     private ResourceLoader resourceLoader;
@@ -130,6 +133,7 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
         String[] rulePackages = getPackageNamesForScanning(getAttributes(attributes, "scanBasePackages"),
                 xmlLocations.length > 0 || yamlLocations.length > 0, importingClassMetadata.getClassName());
         int count = registerRules(rulePackages, registry);
+        registerValidationServices(rulePackages, registry);
 
         // 2. XML-declared rules are loaded afterwards
         List<String> xmlFiles = loadXmlContexts(xmlLocations, registry);
@@ -230,6 +234,48 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
         registry.registerBeanDefinition(ruleName, builder.getBeanDefinition());
 
         return true;
+    }
+
+    /**
+     * Registers a bean for every {@code @ValidationService} interface of the given packages: an instance created by
+     * the application's {@code BeanValidator}. Does nothing without rulii-bean-validation, which declares the
+     * annotation.
+     *
+     * @param packages the packages to scan
+     * @param registry the registry the beans are registered into
+     */
+    void registerValidationServices(String[] packages, BeanDefinitionRegistry registry) {
+        if (packages.length == 0 || !ClassUtils.isPresent(VALIDATION_SERVICE_CLASS, getResourceLoader().getClassLoader())) return;
+
+        ValidationServiceBeanDefinitionScanner scanner = new ValidationServiceBeanDefinitionScanner(getEnvironment(), getResourceLoader());
+
+        for (String basePackage : packages) {
+            for (BeanDefinition candidate : scanner.findCandidateComponents(basePackage)) {
+                Class<?> type = getClass(candidate.getBeanClassName());
+                if (type == null) throw new UnrulyException("Unable to load @ValidationService interface [" + candidate.getBeanClassName() + "]");
+                registerValidationService(type, registry);
+            }
+        }
+    }
+
+    private void registerValidationService(Class<?> type, BeanDefinitionRegistry registry) {
+        String name = ClassUtils.getShortNameAsProperty(type);
+
+        if (registry.containsBeanDefinition(name)) {
+            // Found again (e.g. overlapping scanBasePackages)
+            if (registry.getBeanDefinition(name) instanceof RootBeanDefinition existing && type.equals(existing.getTargetType())) return;
+            throw new UnrulyException("Duplicate bean name [" + name + "]. @ValidationService interface [" + type.getName()
+                    + "] takes its bean name from its own, which another bean definition already has.");
+        }
+
+        // The target type is the interface, so the bean is found by type before it is created.
+        RootBeanDefinition definition = new RootBeanDefinition(ValidationServiceBeanBuilder.class);
+        definition.setTargetType(type);
+        definition.setFactoryMethodName("build");
+        definition.getConstructorArgumentValues().addIndexedArgumentValue(0, type);
+        definition.getConstructorArgumentValues().addIndexedArgumentValue(1, new RuntimeBeanReference(BeanValidator.class));
+        registry.registerBeanDefinition(name, definition);
+        LOGGER.info("Registered validator [" + name + "] for interface [" + type.getName() + "]");
     }
 
     /**

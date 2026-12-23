@@ -38,6 +38,10 @@ import java.lang.annotation.*;
  *
  * <p>Classes are registered first, then XML files, then YAML and JSON files.</p>
  *
+ * <p>With rulii-bean-validation on the classpath, the packages scanned for rules are also scanned for
+ * {@code @ValidationService} interfaces, each registered as a bean of its type, named after it
+ * ({@code OrderValidator} is {@code orderValidator}).</p>
+ *
  * @author Max Arulananthan
  * @since 1.0
  *

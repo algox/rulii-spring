@@ -79,7 +79,9 @@ public class RuleBeanDefinitionRegistryPostProcessor implements BeanDefinitionRe
         }
 
         RuleRegistrar registrar = new RuleRegistrar(environment, resourceLoader);
-        int count = registrar.registerRules(basePackages.toArray(new String[] {}), registry);
+        String[] packages = basePackages.toArray(new String[] {});
+        int count = registrar.registerRules(packages, registry);
+        registrar.registerValidationServices(packages, registry);
 
         BeanDefinitionBuilder builder = BeanDefinitionBuilder.genericBeanDefinition(RuleRegistrarMetaInfo.class);
         builder.addConstructorArgValue(List.copyOf(basePackages));
