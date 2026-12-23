@@ -1,0 +1,3 @@
+rules:
+  - { name: CycleSelf, given: "#ctx.value > 1" }
+imports: [cycle-self.yaml]

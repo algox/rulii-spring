@@ -47,9 +47,13 @@ final class YamlSpec {
         final Set<String> listAttributes = new LinkedHashSet<>();
         /** Attributes the XML schema types as boolean: YAML's boolean forms (yes, on, ...) are read as true/false there only. */
         final Set<String> booleans = new LinkedHashSet<>();
-        /** Attributes the XML schema types as a whole number (or a comma list of them), a placeholder allowed. */
+        /** Attributes the XML schema types as a whole number (or a comma list of them). */
         final Set<String> integers = new LinkedHashSet<>();
+        /** The {@link #integers} the XML schema takes no {@code ${...}} placeholder for. */
+        final Set<String> literals = new LinkedHashSet<>();
         final Map<String, Child> children = new LinkedHashMap<>();
+        /** The children the XML schema requires, by element name; for a repeated one, at least one. */
+        final Set<String> requiredChildren = new LinkedHashSet<>();
         /** The element has a text body (a script, or an item's value). */
         boolean text;
         /** The text is a script: an empty one is an error. */
@@ -109,6 +113,11 @@ final class YamlSpec {
             return this;
         }
 
+        Element literals(String... names) {
+            Collections.addAll(literals, names);
+            return this;
+        }
+
         Element child(Element child) {
             children.put(child.name, new Child(child, false, yamlKey(child.name)));
             return this;
@@ -116,6 +125,11 @@ final class YamlSpec {
 
         Element children(Element child, String pluralKey) {
             children.put(child.name, new Child(child, true, pluralKey));
+            return this;
+        }
+
+        Element requiredChildren(String... names) {
+            Collections.addAll(requiredChildren, names);
             return this;
         }
 
@@ -235,9 +249,9 @@ final class YamlSpec {
                 case "digits" -> element.required("maxIntegerDigits", "maxFractionDigits");
                 case "pattern" -> element.required("pattern").defaultValue("caseSensitive", "true");
                 case "assertEquals", "assertNotEquals" -> element.required("value");
-                case "startsWith" -> element.children(item("prefix"), "prefixes");
-                case "endsWith" -> element.children(item("suffix"), "suffixes");
-                case "in" -> element.children(item("item"), "items");
+                case "startsWith" -> element.children(item("prefix"), "prefixes").requiredChildren("prefix");
+                case "endsWith" -> element.children(item("suffix"), "suffixes").requiredChildren("suffix");
+                case "in" -> element.children(item("item"), "items").requiredChildren("item");
                 case "normalized" -> element.allowed("form", "NFC", "NFD", "NFKC", "NFKD");
                 case "uuid" -> element.allowed("letterCase", "LOWER_CASE", "UPPER_CASE", "INSENSITIVE");
                 case "mod11Check" -> element.allowed("processingDirection", "RIGHT_TO_LEFT", "LEFT_TO_RIGHT");
@@ -339,7 +353,7 @@ final class YamlSpec {
         then.listIsCommands = true;
         Element otherwise = commandsHolder("otherwise");
         otherwise.listIsCommands = true;
-        Element when = new Element("when").child(script("condition")).child(then).child(otherwise);
+        Element when = new Element("when").child(script("condition")).child(then).child(otherwise).requiredChildren("then");
         Element forEach = commandsHolder("for-each").required("item").child(script("source")).child(script("stop-condition"));
         Element scope = commandsHolder("scope").attributes("name");
         Element exit = new Element("exit");
@@ -388,12 +402,13 @@ final class YamlSpec {
                 .children(input, "inputs")
                 .children(output, "outputs")
                 .child(rows)
+                .requiredChildren("input", "output", "rows")
                 .child(script("finalizer"))
                 .child(script("error-handler"));
     }
 
     private static Element timed(Element element) {
-        return element.integers("timeout").defaultValue("unit", "seconds")
+        return element.integers("timeout").literals("timeout").defaultValue("unit", "seconds")
                 .allowed("unit", "nanoseconds", "microseconds", "milliseconds", "seconds", "minutes", "hours", "days");
     }
 }

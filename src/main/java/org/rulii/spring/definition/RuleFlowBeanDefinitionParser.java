@@ -176,8 +176,8 @@ class RuleFlowBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
 
         int sources = (value != null ? 1 : 0) + (ref != null ? 1 : 0) + (expression != null ? 1 : 0);
         if (sources != 1) {
-            context.error("<bind name=\"" + name + "\"> must declare exactly one of:"
-                    + " a value attribute, a ref attribute, or a script expression.", element);
+            context.error(element.display() + " [" + name + "] must declare exactly one of:"
+                    + " value, ref, or a script expression (expr).", element);
         }
 
         return new Bind(name, optionalAttribute(element, "scope"), value, ref, expression);
@@ -258,8 +258,7 @@ class RuleFlowBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
         RuliiNode otherwise = element.child("otherwise");
 
         if (condition == null || then == null) {
-            context.error(
-                    "<when> requires a condition (attribute or <condition> child) and a <then> body.", element);
+            context.error(element.display() + " requires [condition] and [then].", element);
         }
 
         return new When(condition,
@@ -271,8 +270,7 @@ class RuleFlowBeanDefinitionParser extends AbstractRuliiBeanDefinitionParser {
         ScriptExpression source = ScriptExpression.fromAttributeOrChild(element, "source", context);
 
         if (source == null) {
-            context.error(
-                    "<for-each> requires a source function (attribute or <source> child).", element);
+            context.error(element.display() + " requires [source].", element);
         }
 
         List<RuleFlowCommandDefinition> body = new ArrayList<>();

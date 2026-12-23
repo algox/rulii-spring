@@ -88,6 +88,22 @@ class RuleFlowXmlErrorTest {
                 "error should explain the bind source contract, but was: " + ex.getMessage());
     }
 
+    private static String parseFailure(String command) {
+        XmlBeanDefinitionReader reader = new XmlBeanDefinitionReader(new DefaultListableBeanFactory());
+        return assertThrows(BeanDefinitionParsingException.class, () -> reader.loadBeanDefinitions(
+                xml("<r:ruleflow name=\"F\">" + command + "</r:ruleflow>\n"))).getMessage();
+    }
+
+    @Test
+    void aStepMissingItsPartsIsExplainedInXmlTerms() {
+        String bind = parseFailure("<r:bind name=\"x\"/>");
+        assertTrue(bind.contains("<bind> [x] must declare exactly one of: value, ref, or a script expression (expr)."), bind);
+        String when = parseFailure("<r:when><r:then><r:exit/></r:then></r:when>");
+        assertTrue(when.contains("<when> requires [condition] and [then]."), when);
+        String forEach = parseFailure("<r:for-each item=\"i\"><r:exit/></r:for-each>");
+        assertTrue(forEach.contains("<for-each> requires [source]."), forEach);
+    }
+
     @Test
     void unknownExceptionClassFailsAtBuildNamingTheFlow() {
         DefaultListableBeanFactory factory = new DefaultListableBeanFactory();

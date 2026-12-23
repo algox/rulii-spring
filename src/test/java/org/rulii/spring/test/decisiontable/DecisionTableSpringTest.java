@@ -17,6 +17,7 @@
  */
 package org.rulii.spring.test.decisiontable;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.rulii.bind.Bindings;
@@ -31,11 +32,18 @@ import org.rulii.registry.RuleRegistry;
 import org.rulii.ruleflow.RuleFlow;
 import org.rulii.ruleset.RuleSet;
 import org.rulii.spring.annotation.RuleScan;
+import org.rulii.spring.definition.LineTrackingDocumentLoader;
+import org.rulii.spring.definition.XmlSourceExtractor;
+import org.springframework.beans.factory.BeanCreationException;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -46,6 +54,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -272,5 +281,57 @@ class DecisionTableSpringTest {
             assertEquals(csv, gold.getSourceName(), "the same name on every machine");
             assertEquals(3, gold.getLine());
         }
+    }
+
+    /** A table with inline rows, the first on line 9; {@code cell} is the second row's output. */
+    private static Resource inlineRows(String cell) {
+        return new ByteArrayResource("""
+                <?xml version="1.0" encoding="UTF-8"?>
+                <beans xmlns="http://www.springframework.org/schema/beans" xmlns:r="http://www.rulii.org/schema/rulii" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd http://www.rulii.org/schema/rulii https://www.rulii.org/spring/rulii-spring.xsd">
+                <r:decisionTable name="T">
+                  <r:input name="a" type="java.lang.Integer"/> <r:output name="b" type="java.lang.Integer"/>
+                  <r:rows>
+
+                    | a | b |
+                    | 1 | 2 |
+                    | 2 | %s |
+                  </r:rows>
+                </r:decisionTable>
+                </beans>
+                """.formatted(cell).getBytes(StandardCharsets.UTF_8), "rules");
+    }
+
+    private static DefaultListableBeanFactory read(Resource xml, boolean trackLines) {
+        DefaultListableBeanFactory factory = new DefaultListableBeanFactory();
+        XmlBeanDefinitionReader reader = new XmlBeanDefinitionReader(factory);
+        if (trackLines) {
+            reader.setDocumentLoader(new LineTrackingDocumentLoader());
+            reader.setSourceExtractor(new XmlSourceExtractor());
+        }
+        reader.loadBeanDefinitions(xml);
+        return factory;
+    }
+
+    @Test
+    void withoutLineTrackingARowClaimsNoLineOfTheFile() {
+        DecisionTable tracked = read(inlineRows("3"), true).getBean("T", DecisionTable.class);
+        assertEquals(9, tracked.getRule(0).getDefinition().getSource().getLineNumber());
+        assertEquals("Byte array resource [rules]", tracked.getRule(0).getDefinition().getSource().getFileName());
+
+        DecisionTable plain = read(inlineRows("3"), false).getBean("T", DecisionTable.class);
+        SourceDefinition row = plain.getRule(0).getDefinition().getSource();
+        assertTrue(row == null || row.getFileName() == null || !row.getFileName().contains("rules"), "no line of the file: " + row);
+        assertEquals("Byte array resource [rules]", plain.getDefinition().getSource().getFileName(), "the table names the file");
+        assertNull(plain.getDefinition().getSource().getLineNumber());
+    }
+
+    @Test
+    void withoutLineTrackingAnErrorSaysItsLineIsOneOfTheRows() {
+        String plain = assertThrows(BeanCreationException.class, () -> read(inlineRows("x"), false).getBean("T")).getMessage();
+        assertTrue(plain.contains("[line 5]") && plain.contains(" [Byte array resource [rules], lines counted from the start of its rows]"), plain);
+
+        String tracked = assertThrows(BeanCreationException.class, () -> read(inlineRows("x"), true).getBean("T")).getMessage();
+        assertTrue(tracked.contains("[Byte array resource [rules]:10]") && !tracked.contains("lines counted"), tracked);
     }
 }

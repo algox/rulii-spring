@@ -22,6 +22,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Writes {@code rulii-spring.schema.json}, the JSON Schema of YAML and JSON rule files, from
@@ -39,6 +40,16 @@ final class YamlSchemaGenerator {
 
     /** YAML 1.1's booleans, which SnakeYAML reads, and XML Schema's 1 and 0. */
     private static final String YAML_BOOLEAN = "^(true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF|1|0)$";
+
+    /**
+     * What the parsers refuse without content, though no single key is required: one target of three, a script,
+     * a condition and then, or rows given as text or a file.
+     */
+    private static final Set<String> NEEDS_CONTENT = Set.of("run", "apply", "execute", "async-run", "when", "rows");
+
+    /** What the parsers need in a map though the XML schema cannot say so: there it may be written another way. */
+    private static final Map<String, List<String>> PARSER_NEEDS = Map.of("when", List.of("condition"),
+            "for-each", List.of("source"), "validationRule", List.of("given"), "rows", List.of("file"));
 
     /** Hover text for the top-level keys. */
     private static final Map<String, String> KEY_DESCRIPTIONS = new LinkedHashMap<>();
@@ -99,6 +110,7 @@ final class YamlSchemaGenerator {
 
     private String write() {
         defs.put("scalar", map("type", List.of("string", "number", "boolean")));
+        defs.put("nonBlank", map("type", List.of("string", "number", "boolean"), "pattern", "\\S"));
         defs.put("placeholder", map("type", "string", "pattern", "^\\$\\{[^}]+\\}$"));
         defs.put("boolean", map("anyOf", List.of(map("type", "boolean"), map("enum", List.of(0, 1)),
                 map("type", "string", "pattern", YAML_BOOLEAN))));
@@ -242,15 +254,20 @@ final class YamlSchemaGenerator {
         return YamlSpec.yamlKey(spec.name);
     }
 
+    /** Whether an element may be written with no content at all, as the reader and the parsers take it. */
+    private static boolean mayBeEmpty(YamlSpec.Element spec) {
+        return spec.emptyAllowed || (spec.required.isEmpty() && !spec.script && !NEEDS_CONTENT.contains(spec.name));
+    }
+
     /** What may be written as the value of an element's key. */
     private Map<String, Object> body(YamlSpec.Element spec, String name) {
         List<Object> forms = new ArrayList<>();
         boolean noRequired = spec.required.isEmpty();
 
-        if (spec.emptyAllowed || (noRequired && !spec.script)) forms.add(map("type", "null"));
+        if (mayBeEmpty(spec)) forms.add(map("type", "null"));
 
         if (spec.text && noRequired) {
-            forms.add(spec.script ? map("type", "string", "pattern", "\\S") : map("$ref", "#/$defs/scalar"));
+            forms.add(map("$ref", spec.script || NEEDS_CONTENT.contains(spec.name) ? "#/$defs/nonBlank" : "#/$defs/scalar"));
         } else if (spec.shorthand != null && spec.required.stream().allMatch(spec.shorthand::equals)) {
             forms.add(attributeValue(spec, spec.shorthand, false));
         }
@@ -282,7 +299,8 @@ final class YamlSchemaGenerator {
         spec.children.values().forEach(child -> {
             Map<String, Object> one = ref(child.spec(), name);
             properties.put(child.yamlKey(), child.many()
-                    ? map("anyOf", List.of(map("type", "array", "items", one), one))
+                    ? map("anyOf", List.of(spec.requiredChildren.contains(child.spec().name)
+                            ? map("type", "array", "items", one, "minItems", 1) : map("type", "array", "items", one), one))
                     : one);
         });
         if (spec.commands) properties.put(YamlSpec.COMMANDS_KEY, map("$ref", "#/$defs/" + commands()));
@@ -297,6 +315,8 @@ final class YamlSchemaGenerator {
         List<String> required = new ArrayList<>();
         spec.required.forEach(attribute -> required.add(YamlSpec.yamlKey(attribute)));
         if (spec.script && !spec.emptyAllowed) required.add("expr");
+        spec.requiredChildren.forEach(child -> required.add(spec.children.get(child).yamlKey()));
+        PARSER_NEEDS.getOrDefault(spec.name, List.of()).forEach(need -> required.add(YamlSpec.yamlKey(need)));
         if (!required.isEmpty()) result.put("required", required);
         result.put("additionalProperties", false);
         return result;
@@ -325,7 +345,7 @@ final class YamlSchemaGenerator {
             specs.values().forEach(spec -> {
                 String key = YamlSpec.yamlKey(spec.name);
                 properties.put(key, ref(spec, null));
-                if (spec.emptyAllowed || (spec.required.isEmpty() && !spec.script)) bare.add(key);
+                if (mayBeEmpty(spec)) bare.add(key);
             });
             Map<String, Object> object = map("type", "object", "properties", properties,
                     "minProperties", 1, "maxProperties", 1, "additionalProperties", false);
@@ -354,7 +374,10 @@ final class YamlSchemaGenerator {
                     : map("type", "string", "pattern", "^(?:" + type.pattern() + ")$");
             case "char" -> map("anyOf", List.of(map("type", "string", "minLength", 1, "maxLength", 1),
                     map("type", "integer", "minimum", 0, "maximum", 9)));
-            default -> map("$ref", "#/$defs/scalar");
+            // the reader refuses a blank script, required key or shorthand
+            default -> map("$ref", !inObject || "expr".equals(attribute) || spec.required.contains(attribute)
+                    || PARSER_NEEDS.getOrDefault(spec.name, List.of()).contains(attribute)
+                    ? "#/$defs/nonBlank" : "#/$defs/scalar");
         };
         if (type.placeholder()) value = map("anyOf", List.of(value, map("$ref", "#/$defs/placeholder")));
         // in a map a list attribute may be a YAML list; as a shorthand (- awaitAll: a, b) it is a plain value

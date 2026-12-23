@@ -70,7 +70,7 @@ public class ValidationRuleFactoryBean implements FactoryBean<Rule>, Initializin
 
     @Override
     public void afterPropertiesSet() {
-        if (condition == null) throw new UnrulyException("ValidationRule '" + name + "' must have a <given> condition.");
+        if (condition == null) throw new UnrulyException("ValidationRule '" + name + "' must have a given condition.");
 
         ValidationRuleBuilder builder = new ValidationRuleBuilder(name, condition.toCondition(defaultLanguage));
 

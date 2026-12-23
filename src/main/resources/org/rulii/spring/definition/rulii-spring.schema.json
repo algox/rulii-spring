@@ -124,6 +124,10 @@
     "scalar": {
       "type": ["string", "number", "boolean"]
     },
+    "nonBlank": {
+      "type": ["string", "number", "boolean"],
+      "pattern": "\\S"
+    },
     "placeholder": {
       "type": "string",
       "pattern": "^\\$\\{[^}]+\\}$"
@@ -204,7 +208,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -255,14 +259,13 @@
       "description": "A script: written as a string, or as { language, expr }.",
       "anyOf": [
         {
-          "type": "string",
-          "pattern": "\\S"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "expr": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "language": {
               "$ref": "#/$defs/scalar"
@@ -278,7 +281,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -300,7 +303,7 @@
           ]
         },
         "errorCode": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "severity": {
           "enum": ["FATAL", "ERROR", "WARNING", "INFO"],
@@ -316,7 +319,7 @@
           "$ref": "#/$defs/script"
         }
       },
-      "required": ["name", "errorCode"],
+      "required": ["name", "errorCode", "given"],
       "additionalProperties": false
     },
     "validatorItem": {
@@ -475,7 +478,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -500,7 +503,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -528,7 +531,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -553,7 +556,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -581,7 +584,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -606,7 +609,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -634,7 +637,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -659,7 +662,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -687,7 +690,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -712,7 +715,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -740,7 +743,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -765,7 +768,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -796,7 +799,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -821,7 +824,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -852,7 +855,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -877,7 +880,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -905,7 +908,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -930,7 +933,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -961,7 +964,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -986,7 +989,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1017,7 +1020,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1042,7 +1045,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1086,7 +1089,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1111,7 +1114,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1162,7 +1165,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1187,7 +1190,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1215,7 +1218,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1240,7 +1243,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1268,7 +1271,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1293,7 +1296,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1321,7 +1324,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1346,7 +1349,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1374,7 +1377,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1399,7 +1402,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1427,7 +1430,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1452,7 +1455,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1480,7 +1483,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1505,7 +1508,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1533,7 +1536,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1558,7 +1561,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1586,7 +1589,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1611,7 +1614,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1639,7 +1642,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1664,7 +1667,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1692,7 +1695,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1717,7 +1720,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1745,7 +1748,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1770,7 +1773,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1798,7 +1801,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1823,7 +1826,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1851,7 +1854,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1876,7 +1879,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1914,7 +1917,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -1939,7 +1942,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -1977,7 +1980,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2002,7 +2005,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2026,7 +2029,7 @@
           "$ref": "#/$defs/boolean"
         },
         "min": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "min"],
@@ -2036,7 +2039,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2061,7 +2064,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2085,7 +2088,7 @@
           "$ref": "#/$defs/boolean"
         },
         "max": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "max"],
@@ -2095,7 +2098,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2120,7 +2123,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2168,7 +2171,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2193,7 +2196,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2241,7 +2244,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2266,7 +2269,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2291,7 +2294,7 @@
           "pattern": "^(?:\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS)(\\s*,\\s*(UNIX_LINES|CASE_INSENSITIVE|COMMENTS|MULTILINE|LITERAL|DOTALL|UNICODE_CASE|CANON_EQ|UNICODE_CHARACTER_CLASS))*\\s*)$"
         },
         "pattern": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "caseSensitive": {
           "$ref": "#/$defs/boolean",
@@ -2305,7 +2308,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2330,7 +2333,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2351,7 +2354,7 @@
           "$ref": "#/$defs/scalar"
         },
         "value": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "value"],
@@ -2361,7 +2364,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2386,7 +2389,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2407,7 +2410,7 @@
           "$ref": "#/$defs/scalar"
         },
         "value": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "value"],
@@ -2417,7 +2420,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2442,7 +2445,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2468,7 +2471,8 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/text"
-              }
+              },
+              "minItems": 1
             },
             {
               "$ref": "#/$defs/text"
@@ -2476,7 +2480,7 @@
           ]
         }
       },
-      "required": ["name"],
+      "required": ["name", "prefixes"],
       "additionalProperties": false
     },
     "text": {
@@ -2497,7 +2501,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2522,7 +2526,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2548,7 +2552,8 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/text"
-              }
+              },
+              "minItems": 1
             },
             {
               "$ref": "#/$defs/text"
@@ -2556,14 +2561,14 @@
           ]
         }
       },
-      "required": ["name"],
+      "required": ["name", "suffixes"],
       "additionalProperties": false
     },
     "in": {
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2588,7 +2593,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2614,7 +2619,8 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/text"
-              }
+              },
+              "minItems": 1
             },
             {
               "$ref": "#/$defs/text"
@@ -2622,14 +2628,14 @@
           ]
         }
       },
-      "required": ["name"],
+      "required": ["name", "items"],
       "additionalProperties": false
     },
     "uniqueElements": {
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2654,7 +2660,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2682,7 +2688,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2707,7 +2713,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2738,7 +2744,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2763,7 +2769,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2814,7 +2820,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2839,7 +2845,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2914,7 +2920,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2939,7 +2945,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -2963,7 +2969,7 @@
           "$ref": "#/$defs/boolean"
         },
         "min": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "min"],
@@ -2973,7 +2979,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -2998,7 +3004,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -3022,7 +3028,7 @@
           "$ref": "#/$defs/boolean"
         },
         "max": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "max"],
@@ -3032,7 +3038,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3057,7 +3063,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -3118,7 +3124,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3143,7 +3149,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -3224,7 +3230,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3249,7 +3255,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -3351,7 +3357,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3376,7 +3382,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -3407,7 +3413,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3432,7 +3438,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -3464,7 +3470,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3534,10 +3540,10 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "type": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "required": {
           "$ref": "#/$defs/boolean",
@@ -3733,13 +3739,13 @@
     "beanRef": {
       "anyOf": [
         {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "name": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             }
           },
           "required": ["name"],
@@ -3751,7 +3757,7 @@
       "type": "object",
       "properties": {
         "class": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "args": {
           "anyOf": [
@@ -3809,7 +3815,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "value": {
           "$ref": "#/$defs/scalar"
@@ -3828,14 +3834,13 @@
       "description": "A script: written as a string, or as { language, expr }.",
       "anyOf": [
         {
-          "type": "string",
-          "pattern": "\\S"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "expr": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "language": {
               "$ref": "#/$defs/scalar"
@@ -3854,7 +3859,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -3913,13 +3918,13 @@
     "context": {
       "anyOf": [
         {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "ref": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             }
           },
           "required": ["ref"],
@@ -3961,7 +3966,7 @@
     "commandItem": {
       "anyOf": [
         {
-          "enum": ["run", "apply", "execute", "asyncRun", "when", "scope", "exit"]
+          "enum": ["scope", "exit"]
         },
         {
           "type": "object",
@@ -4017,7 +4022,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "scope": {
           "$ref": "#/$defs/scalar"
@@ -4029,7 +4034,7 @@
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -4042,10 +4047,7 @@
       "description": "Runs a rule, rule set or rule flow: a name, a beanRef or a class.",
       "anyOf": [
         {
-          "type": "null"
-        },
-        {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
@@ -4090,10 +4092,10 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "value": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         }
       },
       "required": ["name", "value"],
@@ -4103,10 +4105,7 @@
       "description": "Runs a script and keeps its result under as.",
       "anyOf": [
         {
-          "type": "null"
-        },
-        {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
@@ -4118,7 +4117,7 @@
               "$ref": "#/$defs/scalar"
             },
             "expr": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "language": {
               "$ref": "#/$defs/scalar"
@@ -4148,16 +4147,13 @@
       "description": "Runs a script for its effect.",
       "anyOf": [
         {
-          "type": "null"
-        },
-        {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "expr": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "language": {
               "$ref": "#/$defs/scalar"
@@ -4172,45 +4168,38 @@
     },
     "asyncRun": {
       "description": "Starts a rule, rule set or rule flow on another thread; await it by its as name.",
-      "anyOf": [
-        {
-          "type": "null"
+      "type": "object",
+      "properties": {
+        "beanRef": {
+          "$ref": "#/$defs/scalar"
         },
-        {
-          "type": "object",
-          "properties": {
-            "beanRef": {
-              "$ref": "#/$defs/scalar"
-            },
-            "name": {
-              "$ref": "#/$defs/scalar"
-            },
-            "class": {
-              "$ref": "#/$defs/scalar"
-            },
-            "as": {
-              "$ref": "#/$defs/scalar"
-            },
-            "contextMode": {
-              "enum": ["shared", "immutable"],
-              "default": "shared"
-            },
-            "thenRun": {
-              "$ref": "#/$defs/thenRun"
-            },
-            "onException": {
-              "$ref": "#/$defs/onException"
-            }
-          },
-          "additionalProperties": false
+        "name": {
+          "$ref": "#/$defs/scalar"
+        },
+        "class": {
+          "$ref": "#/$defs/scalar"
+        },
+        "as": {
+          "$ref": "#/$defs/scalar"
+        },
+        "contextMode": {
+          "enum": ["shared", "immutable"],
+          "default": "shared"
+        },
+        "thenRun": {
+          "$ref": "#/$defs/thenRun"
+        },
+        "onException": {
+          "$ref": "#/$defs/onException"
         }
-      ]
+      },
+      "additionalProperties": false
     },
     "thenRun": {
       "type": "object",
       "properties": {
         "result": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "commands": {
           "$ref": "#/$defs/commands"
@@ -4223,13 +4212,13 @@
       "description": "Waits for one async run.",
       "anyOf": [
         {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "name": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "timeout": {
               "$ref": "#/$defs/integer"
@@ -4248,7 +4237,7 @@
       "description": "Waits for all of the named async runs.",
       "anyOf": [
         {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
@@ -4256,7 +4245,7 @@
             "names": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/scalar"
+                  "$ref": "#/$defs/nonBlank"
                 },
                 {
                   "type": "array",
@@ -4283,7 +4272,7 @@
       "description": "Waits for the first of the named async runs.",
       "anyOf": [
         {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
@@ -4291,7 +4280,7 @@
             "names": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/scalar"
+                  "$ref": "#/$defs/nonBlank"
                 },
                 {
                   "type": "array",
@@ -4316,26 +4305,20 @@
     },
     "when": {
       "description": "Runs then when condition is true, otherwise when it is false.",
-      "anyOf": [
-        {
-          "type": "null"
+      "type": "object",
+      "properties": {
+        "condition": {
+          "$ref": "#/$defs/script"
         },
-        {
-          "type": "object",
-          "properties": {
-            "condition": {
-              "$ref": "#/$defs/script"
-            },
-            "then": {
-              "$ref": "#/$defs/then"
-            },
-            "otherwise": {
-              "$ref": "#/$defs/otherwise"
-            }
-          },
-          "additionalProperties": false
+        "then": {
+          "$ref": "#/$defs/then"
+        },
+        "otherwise": {
+          "$ref": "#/$defs/otherwise"
         }
-      ]
+      },
+      "required": ["then", "condition"],
+      "additionalProperties": false
     },
     "then": {
       "anyOf": [
@@ -4380,7 +4363,7 @@
       "type": "object",
       "properties": {
         "item": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "source": {
           "$ref": "#/$defs/script"
@@ -4392,7 +4375,7 @@
           "$ref": "#/$defs/commands"
         }
       },
-      "required": ["item"],
+      "required": ["item", "source"],
       "additionalProperties": false
     },
     "scope": {
@@ -4431,13 +4414,13 @@
       "description": "Runs a custom command bean (ref) around its commands.",
       "anyOf": [
         {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "ref": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "commands": {
               "$ref": "#/$defs/commands"
@@ -4455,14 +4438,13 @@
           "type": "null"
         },
         {
-          "type": "string",
-          "pattern": "\\S"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "expr": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             },
             "language": {
               "$ref": "#/$defs/scalar"
@@ -4480,7 +4462,7 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "description": {
           "$ref": "#/$defs/scalar"
@@ -4537,7 +4519,8 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/input"
-              }
+              },
+              "minItems": 1
             },
             {
               "$ref": "#/$defs/input"
@@ -4550,7 +4533,8 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/output"
-              }
+              },
+              "minItems": 1
             },
             {
               "$ref": "#/$defs/output"
@@ -4567,7 +4551,7 @@
           "$ref": "#/$defs/script"
         }
       },
-      "required": ["name"],
+      "required": ["name", "inputs", "outputs", "rows"],
       "additionalProperties": false
     },
     "input": {
@@ -4575,16 +4559,16 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "type": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "binding": {
           "$ref": "#/$defs/scalar"
         },
         "expr": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "language": {
           "$ref": "#/$defs/scalar"
@@ -4611,10 +4595,10 @@
       "type": "object",
       "properties": {
         "name": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "type": {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         "default": {
           "$ref": "#/$defs/scalar"
@@ -4643,18 +4627,16 @@
       "description": "The rows: a pipe grid as text, or { file: ... } naming a pipe grid or .csv file (relative to this file, classpath: or file:).",
       "anyOf": [
         {
-          "type": "null"
-        },
-        {
-          "$ref": "#/$defs/scalar"
+          "$ref": "#/$defs/nonBlank"
         },
         {
           "type": "object",
           "properties": {
             "file": {
-              "$ref": "#/$defs/scalar"
+              "$ref": "#/$defs/nonBlank"
             }
           },
+          "required": ["file"],
           "additionalProperties": false
         }
       ]

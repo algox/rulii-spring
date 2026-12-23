@@ -77,6 +77,8 @@ final class YamlTranslator {
 
     private final Resource resource;
     private final String location;
+    /** The nodes being translated, one inside the other: one met again is an alias inside the part it names. */
+    private final Set<Node> open = new HashSet<>();
 
     /**
      * @param resource the file, for errors.
@@ -132,6 +134,18 @@ final class YamlTranslator {
     }
 
     private YamlNode element(YamlSpec.Element spec, String key, Node value, YamlNode root) {
+        if (value == null) return content(spec, key, null, root);
+        if (!open.add(value)) {
+            throw fail("[" + key + "] contains itself: a YAML alias (*name) cannot stand inside the part it names.", value);
+        }
+        try {
+            return content(spec, key, value, root);
+        } finally {
+            open.remove(value);
+        }
+    }
+
+    private YamlNode content(YamlSpec.Element spec, String key, Node value, YamlNode root) {
         YamlNode node = new YamlNode(spec.name, key, line(value), root);
 
         if (value == null || isNull(value)) {
@@ -202,6 +216,12 @@ final class YamlTranslator {
             }
         }
 
+        for (String child : spec.requiredChildren) {
+            if (node.child(child) == null) {
+                throw fail(node.key() + " requires [" + spec.children.get(child).yamlKey() + "].", node.line());
+            }
+        }
+
         // The XML schema's types, which an XML file gets from validation.
         for (String attribute : spec.booleans) {
             String value = node.attribute(attribute);
@@ -212,16 +232,18 @@ final class YamlTranslator {
         }
         for (String attribute : spec.integers) {
             String value = node.attribute(attribute);
-            if (StringUtils.hasText(value) && !value.contains("${") && !INTEGERS.matcher(value).matches()) {
+            boolean placeholder = value.contains("${") && !spec.literals.contains(attribute);
+            if (StringUtils.hasText(value) && !placeholder && !INTEGERS.matcher(value).matches()) {
                 throw fail("[" + YamlSpec.yamlKey(attribute) + "] in " + node.key() + " is a whole number"
                         + (attribute.equals("versions") || attribute.equals("variants") ? " or a comma list of them" : "")
                         + ", not [" + value + "].", at);
             }
         }
 
+        // No enumerated type of the XML schema takes a placeholder.
         spec.allowedValues.forEach((attribute, values) -> {
             String value = node.attribute(attribute);
-            if (StringUtils.hasText(value) && !value.contains("${") && !values.contains(value)) {
+            if (StringUtils.hasText(value) && !values.contains(value)) {
                 throw fail("[" + YamlSpec.yamlKey(attribute) + "] in " + node.key() + " must be one of "
                         + String.join(", ", values) + ", not [" + value + "].", at);
             }

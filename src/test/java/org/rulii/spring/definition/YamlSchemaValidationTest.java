@@ -149,6 +149,8 @@ class YamlSchemaValidationTest {
                     validating: yes
                     params:
                       - { name: a, type: java.lang.Integer, defaultValue: "0" }
+                      - { name: b, type: java.lang.Integer, defaultValue: 0 }
+                      - { name: c, type: java.lang.Boolean, defaultValue: { expr: true } }
                     rules:
                       - beanRef: R
                       - classRef: { class: com.example.Rule, args: [ { value: "1" } ], properties: { name: p, value: v } }
@@ -190,6 +192,35 @@ class YamlSchemaValidationTest {
         broken.put("unknown key in an input", "decisionTables:\n  - name: T\n    inputs: [ { name: a, type: x, bindng: y } ]\n    outputs: [ { name: b, type: x } ]\n    rows: \"| a | b |\"\n");
         broken.put("bad unit", "ruleflows:\n  - name: F\n    commands:\n      - await: { name: a, unit: weeks }\n");
         broken.put("list as a shorthand", "ruleflows:\n  - name: F\n    commands:\n      - awaitAll: [a, b]\n");
+        for (String step : List.of("run", "apply", "execute", "asyncRun", "when")) {
+            broken.put("bare " + step, "ruleflows:\n  - name: F\n    commands:\n      - " + step + "\n");
+            broken.put(step + " with nothing after it", "ruleflows:\n  - name: F\n    commands:\n      - " + step + ":\n");
+        }
+        broken.put("blank run", "ruleflows:\n  - name: F\n    commands:\n      - run: \" \"\n");
+        broken.put("placeholder severity", "validators:\n  - notNull: { name: N, binding: x, severity: \"${s}\" }\n");
+        broken.put("placeholder timeout", "ruleflows:\n  - name: F\n    commands:\n      - await: { name: a, timeout: \"${t}\" }\n");
+        broken.put("empty required value", "validators:\n  - assertEquals: { name: A, binding: x, value: \"\" }\n");
+        broken.put("blank name", "rules:\n  - { name: \" \", given: \"#ctx.a\" }\n");
+        broken.put("blank expr", "rules:\n  - { name: A, given: { expr: \" \" } }\n");
+        String inputs = "    inputs: [ { name: a, type: x } ]\n";
+        String outputs = "    outputs: [ { name: b, type: x } ]\n";
+        String rows = "    rows: \"| a | b |\"\n";
+        String table = "decisionTables:\n  - name: T\n";
+        broken.put("table without inputs", table + outputs + rows);
+        broken.put("table with an empty inputs list", table + "    inputs: []\n" + outputs + rows);
+        broken.put("table without outputs", table + inputs + rows);
+        broken.put("table without rows", table + inputs + outputs);
+        broken.put("rows with nothing after it", table + inputs + outputs + "    rows:\n");
+        broken.put("rows without a file", table + inputs + outputs + "    rows: {}\n");
+        broken.put("blank rows", table + inputs + outputs + "    rows: \" \"\n");
+        broken.put("rows with a blank file", table + inputs + outputs + "    rows: { file: \" \" }\n");
+        for (String validator : List.of("in", "startsWith", "endsWith")) {
+            broken.put(validator + " with nothing to compare to", "validators:\n  - " + validator + ": { name: I, binding: x }\n");
+        }
+        broken.put("in with an empty list", "validators:\n  - in: { name: I, binding: x, items: [] }\n");
+        broken.put("when without then", "ruleflows:\n  - name: F\n    commands:\n      - when: { condition: \"true\" }\n");
+        broken.put("when without a condition", "ruleflows:\n  - name: F\n    commands:\n      - when: { then: [ exit ] }\n");
+        broken.put("forEach without a source", "ruleflows:\n  - name: F\n    commands:\n      - forEach: { item: i, commands: [ exit ] }\n");
         broken.put("a map where a list goes", "rules:\n  name: A\n");
         broken.put("a scalar rule", "rules:\n  - A\n");
 
@@ -199,6 +230,13 @@ class YamlSchemaValidationTest {
             if (readerError(text) == null) problems.add(what + ": the reader accepts it");
         });
         assertTrue(problems.isEmpty(), String.join("\n", problems));
+    }
+
+    /** The reader leaves this one to the bean, so it is the schema's alone. */
+    @Test
+    void aValidationRuleWithoutGivenIsFlagged() {
+        assertFalse(validate("validationRules:\n  - { name: V, errorCode: e }\n", "broken.yaml").isEmpty());
+        assertTrue(validate("validationRules:\n  - { name: V, errorCode: e, given: \"#ctx.a\" }\n", "fine.yaml").isEmpty());
     }
 
     @Test

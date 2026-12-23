@@ -36,7 +36,6 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.context.ResourceLoaderAware;
 import org.springframework.core.io.DefaultResourceLoader;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.util.ClassUtils;
@@ -45,10 +44,8 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
  * Spring {@link FactoryBean} that builds a {@link DecisionTable} from a {@code <rulii:decisionTable>} element or a
@@ -68,7 +65,6 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
         BeanFactoryAware, ResourceLoaderAware {
 
     /** A location with a scheme of two letters or more ({@code https:}); one letter is a Windows drive. */
-    private static final Pattern SCHEME = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]+:.*");
 
     private String name;
     private String description;
@@ -142,11 +138,14 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
         }
 
         builder.cellResolver(ScriptProcessorManager.getInstance()::resolveScriptText);
+        // Without the line the rows start on (plain Spring loading), a line number is one of the rows text, not of the file.
+        boolean lineKnown = rows == null || rows.text() == null || rows.line() > 0;
         if (rows != null && rows.text() != null) {
-            builder.rows(rows.text(), source != null ? source.getFileName() : null, rows.line());
+            if (lineKnown) builder.rows(rows.text(), source != null ? source.getFileName() : null, rows.line());
+            else builder.rows(rows.text());
         } else if (rows != null && rows.file() != null) {
-            Resource resource = rowsResource(rows.file(), declaredAt);
             String label = rowsLabel(rows.file(), source);
+            Resource resource = rowsResource(rows.file(), label, declaredAt);
             if (!resource.exists()) {
                 throw new DecisionTableException("Decision table [" + name + "]: no rows file at [" + label + "]"
                         + where(declaredAt) + ".");
@@ -154,8 +153,9 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
             try {
                 builder.rows(new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8), label);
             } catch (IOException e) {
-                throw new DecisionTableException("Decision table [" + name + "]: cannot read the rows file [" + label + "]"
-                        + where(declaredAt) + ".", e);
+                throw unreadable(label, declaredAt, e);
+            } catch (DecisionTableException e) {
+                throw new DecisionTableException(e.getMessage() + where(declaredAt), e);
             }
         }
 
@@ -163,7 +163,10 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
         try {
             table = builder.build();
         } catch (DecisionTableException e) {
-            throw new DecisionTableException(e.getMessage() + where(declaredAt), e);
+            boolean lineOfRows = !lineKnown && e.getMessage().contains("[line ");
+            throw new DecisionTableException(e.getMessage() + (lineOfRows
+                    ? " [" + (declaredAt != null ? declaredAt + ", " : "") + "lines counted from the start of its rows]"
+                    : where(declaredAt)), e);
         }
     }
 
@@ -171,15 +174,21 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
      * The rows file: relative to the file declaring the table, or {@code classpath:}, {@code file:}, or an absolute
      * path. Anything else with a scheme is refused.
      */
-    private Resource rowsResource(String file, String declaredAt) throws IOException {
-        if (file.startsWith("classpath:") || file.startsWith("file:")) return resourceLoader.getResource(file);
-        if (SCHEME.matcher(file).matches()) {
+    private Resource rowsResource(String file, String label, String declaredAt) {
+        if (file.contains(":") && !RuleFiles.isAbsolute(file) && !file.startsWith("classpath:") && !file.startsWith("file:")) {
             throw new DecisionTableException("Decision table [" + name + "]: rows are read from a file, a path relative "
                     + "to this file, classpath: or file:, not from [" + file + "]" + where(declaredAt) + ".");
         }
-        if (Path.of(file).isAbsolute()) return new FileSystemResource(file);
-        Resource declaring = declaringResource();
-        return declaring != null ? declaring.createRelative(file) : resourceLoader.getResource(file);
+        try {
+            return RuleFiles.resolve(file, declaringResource(), resourceLoader);
+        } catch (IOException e) {
+            throw unreadable(label, declaredAt, e);
+        }
+    }
+
+    private DecisionTableException unreadable(String label, String declaredAt, IOException cause) {
+        return new DecisionTableException("Decision table [" + name + "]: cannot read the rows file [" + label + "]"
+                + where(declaredAt) + ".", cause);
     }
 
     /**
@@ -188,7 +197,7 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
      * which tells CSV from a pipe grid.
      */
     private static String rowsLabel(String file, SourceDefinition source) {
-        if (file.startsWith("classpath:") || file.startsWith("file:") || Path.of(file).isAbsolute()
+        if (file.startsWith("classpath:") || file.startsWith("file:") || RuleFiles.isAbsolute(file)
                 || source == null || source.getFileName() == null) return file;
         return StringUtils.cleanPath(StringUtils.applyRelativePath(source.getFileName(), file));
     }

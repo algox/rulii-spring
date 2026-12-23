@@ -105,9 +105,11 @@ class YamlSpecXsdDriftTest {
         Map<String, Set<String>> allowed = new LinkedHashMap<>();
         Set<String> booleans = new LinkedHashSet<>();
         Set<String> integers = new LinkedHashSet<>();
+        Set<String> literals = new LinkedHashSet<>();
         attributes.values().forEach(attr -> {
             if ("boolean".equals(attr.type().kind())) booleans.add(attr.name());
             if ("integer".equals(attr.type().kind()) || INT_LIST.equals(attr.type().pattern())) integers.add(attr.name());
+            if ("integer".equals(attr.type().kind()) && !attr.type().placeholder()) literals.add(attr.name());
             if (attr.required()) required.add(attr.name());
             if (attr.defaultValue() != null) defaults.put(attr.name(), attr.defaultValue());
             if ("enum".equals(attr.type().kind())) allowed.put(attr.name(), new HashSet<>(attr.type().values()));
@@ -115,6 +117,7 @@ class YamlSpecXsdDriftTest {
         same(at + "required attributes", required, spec.required, problems);
         same(at + "boolean attributes", booleans, spec.booleans, problems);
         same(at + "integer attributes", integers, spec.integers, problems);
+        same(at + "integer attributes without a placeholder", literals, spec.literals, problems);
         if (!defaults.equals(spec.defaults)) problems.add(at + "defaults " + spec.defaults + " in YamlSpec, " + defaults + " in the XSD");
         if (!allowed.equals(new LinkedHashMap<>(spec.allowedValues))) {
             problems.add(at + "allowed values " + spec.allowedValues + " in YamlSpec, " + allowed + " in the XSD");
@@ -128,6 +131,12 @@ class YamlSpecXsdDriftTest {
         if (!xsdChildren.equals(children)) {
             problems.add(at + "child elements (name=repeats) " + children + " in YamlSpec, " + xsdChildren + " in the XSD");
         }
+
+        Set<String> requiredChildren = new LinkedHashSet<>();
+        element.children.forEach((name, ref) -> {
+            if (ref.required()) requiredChildren.add(name);
+        });
+        same(at + "required child elements", requiredChildren, spec.requiredChildren, problems);
 
         boolean commands = spec.commands || spec.listIsCommands;
         if (commands != !element.groups.isEmpty()) {

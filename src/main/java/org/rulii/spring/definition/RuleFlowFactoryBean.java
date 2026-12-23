@@ -211,13 +211,13 @@ public class RuleFlowFactoryBean implements FactoryBean<RuleFlow<?>>, Initializi
         }
 
         if (!(command instanceof ContainerCommand container)) {
-            throw new UnrulyException("Bean [" + custom.beanRef() + "] referenced by <command> declares a"
+            throw new UnrulyException("Bean [" + custom.beanRef() + "] referenced by a command step declares a"
                     + " nested body but is not a ContainerCommand (" + command.getClass().getName() + ").");
         }
 
         if (!usedContainers.add(container)) {
             throw new UnrulyException("ContainerCommand bean [" + custom.beanRef() + "] is used by more than"
-                    + " one <command> body - its body would be silently overwritten. Declare the bean with"
+                    + " one command step's body - its body would be silently overwritten. Declare the bean with"
                     + " @Scope(\"prototype\") so each usage gets its own instance.");
         }
 
@@ -263,13 +263,13 @@ public class RuleFlowFactoryBean implements FactoryBean<RuleFlow<?>>, Initializi
             } else if (bean instanceof RuleFlow<?> flow) {
                 if (spec != null) builder.run(flow, spec); else builder.run(flow);
             } else {
-                throw new UnrulyException("Bean [" + run.beanRef() + "] referenced by <run bean-ref> is a ["
+                throw new UnrulyException("Bean [" + run.beanRef() + "] referenced by a run step is a ["
                         + bean.getClass().getName() + "]; expected a Rule, RuleSet, or RuleFlow.");
             }
         } else if (run.nameInRegistry() != null) {
             if (spec != null) builder.run(run.nameInRegistry(), spec); else builder.run(run.nameInRegistry());
         } else {
-            Class<?> ruleClass = loadClass(run.className(), "<run class>");
+            Class<?> ruleClass = loadClass(run.className(), "a run step");
             if (spec != null) builder.run(ruleClass, spec); else builder.run(ruleClass);
         }
     }
@@ -305,13 +305,13 @@ public class RuleFlowFactoryBean implements FactoryBean<RuleFlow<?>>, Initializi
             } else if (bean instanceof RuleFlow<?> flow) {
                 if (spec != null) builder.asyncRun(flow, spec); else builder.asyncRun(flow);
             } else {
-                throw new UnrulyException("Bean [" + asyncRun.beanRef() + "] referenced by <async-run bean-ref> is a ["
+                throw new UnrulyException("Bean [" + asyncRun.beanRef() + "] referenced by an async run step is a ["
                         + bean.getClass().getName() + "]; expected a Rule, RuleSet, or RuleFlow.");
             }
         } else if (asyncRun.nameInRegistry() != null) {
             if (spec != null) builder.asyncRun(asyncRun.nameInRegistry(), spec); else builder.asyncRun(asyncRun.nameInRegistry());
         } else {
-            Class<?> ruleClass = loadClass(asyncRun.className(), "<async-run class>");
+            Class<?> ruleClass = loadClass(asyncRun.className(), "an async run step");
             if (spec != null) builder.asyncRun(ruleClass, spec); else builder.asyncRun(ruleClass);
         }
     }
@@ -402,7 +402,7 @@ public class RuleFlowFactoryBean implements FactoryBean<RuleFlow<?>>, Initializi
 
     @SuppressWarnings("unchecked")
     private Class<? extends Exception> exceptionClass(Handler handler) {
-        Class<?> type = loadClass(handler.exceptionClass(), "<on-exception exception>");
+        Class<?> type = loadClass(handler.exceptionClass(), "an exception handler");
 
         if (!Exception.class.isAssignableFrom(type)) {
             throw new UnrulyException("Exception handler class [" + handler.exceptionClass()

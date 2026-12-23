@@ -26,8 +26,8 @@ import org.springframework.core.io.Resource;
 
 /**
  * Turns a factory bean's own bean definition into the {@link SourceDefinition} its artifact
- * reports: the XML file and line when the definition carries an {@link XmlSource}, else the
- * defining resource alone, else nothing (and the builder falls back to its default).
+ * reports: the file and line when the definition carries an {@link XmlSource} or a
+ * {@link RuleFileSource}, else the defining resource alone, else nothing (and the builder falls back to its default).
  *
  * @author Max Arulananthan
  * @since 2.1

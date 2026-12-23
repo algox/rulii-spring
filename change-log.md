@@ -2,6 +2,8 @@
 
 ## [2.4.0] (unreleased)
 
+Built against rulii `2.4.0`.
+
 ### Rule files
 
 - **YAML and JSON rule files.** `YamlRuleReader` reads rules, validation rules, validators, rule sets and rule flows from `.yaml`, `.yml` and `.json` files, with everything the XML namespace can declare, through the same parsers. Keys are the XML names in camelCase; flow bodies are `commands`. Unknown keys, missing required attributes, empty scripts and values of the wrong type (a boolean, a whole number or a comma list of them, one of a set; `${...}` placeholders allowed where the XML schema allows them) are errors naming the file and line, as XML gets from its schema (a script that starts with an unquoted `#` is a YAML comment, so it reads as empty: quote it). A flow's `returning: {}` returns its context; an empty or commented-out `returning:` is an error, as for any script. XML files imported from YAML honour `<beans profile="...">` against the application's active profiles, as `xmlLocations` does (`YamlRuleReader` takes the `Environment`; given an application context it uses the context's). Needs SnakeYAML, which Spring Boot applications already have.

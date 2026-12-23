@@ -68,7 +68,7 @@ class ValueSource {
     /**
      * Parses a {@link ValueSource} from the given element's attributes.
      * Checks {@code binding} first; falls back to {@code expr} attribute or text body.
-     * A missing value source is reported as a parse error with the XML source location.
+     * A missing value source is reported as a parse error with the file and line.
      *
      * @param element the predefined validation rule element
      * @param context the definition context used for error reporting

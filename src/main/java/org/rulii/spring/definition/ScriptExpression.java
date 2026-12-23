@@ -99,7 +99,7 @@ public class ScriptExpression {
 
     /**
      * Builds a {@link ScriptExpression} from an expression-bearing element, reporting a
-     * parse error (with the XML source location) when the element carries no expression.
+     * parse error (with the file and line) when the element carries no expression.
      *
      * @param element the condition/action/function element
      * @param context the definition context used for error reporting
@@ -120,7 +120,7 @@ public class ScriptExpression {
      * Resolves an expression (condition, action, or function) declared either as an
      * attribute on the parent element (terse form, e.g. {@code <rule given="#ctx.age >= 18">})
      * or as a child element of the same name (e.g. {@code <given>...</given>}). Declaring
-     * both is reported as a parse error with the XML source location. The attribute form
+     * both is reported as a parse error with the file and line. The attribute form
      * always uses the file's default scripting language — a per-expression
      * {@code language} override requires the element form.
      *

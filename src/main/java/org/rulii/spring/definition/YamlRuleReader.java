@@ -135,9 +135,6 @@ public class YamlRuleReader {
         String location = locator.apply(resource);
         String identity = identity(resource);
 
-        if (loading.contains(identity)) {
-            throw YamlTranslator.failure(resource, location, 0, "Import cycle: [" + location + "] imports itself, directly or through other files.");
-        }
         if (!loaded.add(identity)) return 0;
 
         loading.push(identity);
@@ -160,13 +157,17 @@ public class YamlRuleReader {
     private int loadImport(Resource from, String location, YamlTranslator.Import entry) {
         Resource target;
         try {
-            target = entry.location().contains(":") ? resourceLoader.getResource(entry.location()) : from.createRelative(entry.location());
+            target = RuleFiles.resolve(entry.location(), from, resourceLoader);
         } catch (IOException e) {
             throw YamlTranslator.failure(from, location, entry.line(), "Cannot resolve the import [" + entry.location() + "]: " + e.getMessage());
         }
 
         if (!target.exists()) {
             throw YamlTranslator.failure(from, location, entry.line(), "The imported file [" + entry.location() + "] does not exist.");
+        }
+        if (loading.contains(identity(target))) {
+            throw YamlTranslator.failure(from, location, entry.line(), "Import cycle: [" + entry.location()
+                    + "] is already being read; it imports this file, directly or through other files.");
         }
 
         String name = target.getFilename();

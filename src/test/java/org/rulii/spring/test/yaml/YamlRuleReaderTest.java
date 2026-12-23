@@ -24,10 +24,14 @@ import org.rulii.model.SourceDefinition;
 import org.rulii.rule.Rule;
 import org.rulii.rule.RuleExecutionStatus;
 import org.rulii.ruleflow.RuleFlow;
+import org.rulii.ruleflow.RuleFlowExecutionContext;
+import org.rulii.ruleflow.command.ContainerCommand;
+import org.rulii.ruleflow.command.RuleFlowCommand;
 import org.rulii.ruleset.RuleSet;
 import org.rulii.spring.annotation.RuleScan;
 import org.rulii.spring.definition.YamlRuleReader;
 import org.rulii.validation.ValidationException;
+import org.springframework.beans.factory.BeanCreationException;
 import org.springframework.beans.factory.BeanDefinitionStoreException;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -38,7 +42,10 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -259,7 +266,16 @@ class YamlRuleReaderTest {
     void importCycleIsAnError() {
         BeanDefinitionStoreException e = assertThrows(BeanDefinitionStoreException.class,
                 () -> new YamlRuleReader(new GenericApplicationContext()).loadDefinitions(new ClassPathResource("yaml/cycle-a.yaml")));
-        assertTrue(e.getMessage().contains("Import cycle"), e.getMessage());
+        assertTrue(e.getMessage().contains("Import cycle: [cycle-a.yaml] is already being read"), e.getMessage());
+        assertTrue(e.getMessage().contains("yaml/cycle-b.yaml:1]"), "the entry that closes the cycle: " + e.getMessage());
+    }
+
+    @Test
+    void aFileImportingItselfIsAnErrorWithItsLine() {
+        BeanDefinitionStoreException e = assertThrows(BeanDefinitionStoreException.class,
+                () -> new YamlRuleReader(new GenericApplicationContext()).loadDefinitions(new ClassPathResource("yaml/cycle-self.yaml")));
+        assertTrue(e.getMessage().contains("Import cycle: [cycle-self.yaml] is already being read"), e.getMessage());
+        assertTrue(e.getMessage().contains("yaml/cycle-self.yaml:3]"), e.getMessage());
     }
 
     @Test
@@ -302,13 +318,30 @@ class YamlRuleReaderTest {
     }
 
     @Test
+    void missingRequiredPartIsAnErrorWithItsLine() {
+        String at = " [Byte array resource [inline]:2]";
+        Map.of("in", "items", "startsWith", "prefixes", "endsWith", "suffixes").forEach((validator, part) -> {
+            String message = failure("validators:\n  - " + validator + ": { name: V, binding: x }\n");
+            assertTrue(message.contains(validator + " requires [" + part + "]." + at), message);
+        });
+        String empty = failure("validators:\n  - in: { name: V, binding: x, items: [] }\n");
+        assertTrue(empty.contains("in requires [items]." + at), empty);
+        String table = failure("decisionTables:\n  - { name: T, rows: \"| a |\" }\n");
+        assertTrue(table.contains("decisionTable requires [inputs]." + at), table);
+        String when = failure("ruleflows:\n  - name: F\n    commands:\n      - when: { condition: \"true\" }\n");
+        assertTrue(when.contains("when requires [then]. [Byte array resource [inline]:4]"), when);
+        String bare = failure("ruleflows:\n  - name: F\n    commands:\n      - when\n");
+        assertTrue(bare.contains("when requires [then]. [Byte array resource [inline]:4]"), bare);
+    }
+
+    @Test
     void restrictedValueIsChecked() {
         String message = failure("validationRules:\n  - { name: V, errorCode: e, severity: LOUD, given: \"#ctx.x\" }\n");
         assertTrue(message.contains("[severity] in validationRule must be one of"), message);
-        // a placeholder is resolved later, so it passes here
-        assertDoesNotThrow(() -> new YamlRuleReader(new GenericApplicationContext()).loadDefinitions(new ByteArrayResource(
-                "validationRules:\n  - { name: V, errorCode: e, severity: \"${level:ERROR}\", given: \"#ctx.x\" }\n"
-                        .getBytes(StandardCharsets.UTF_8), "inline")));
+        // the XML schema's enumerated types take no placeholder, so neither does YAML
+        String placeholder = failure("validationRules:\n  - { name: V, errorCode: e, severity: \"${level:ERROR}\", given: \"#ctx.x\" }\n");
+        assertTrue(placeholder.contains("[severity] in validationRule must be one of"), placeholder);
+        assertTrue(placeholder.contains("not [${level:ERROR}]. [Byte array resource [inline]:2]"), placeholder);
     }
 
     @Test
@@ -461,5 +494,114 @@ class YamlRuleReaderTest {
     void aScriptMapWithoutExprIsExplainedInYamlTerms() {
         String message = failure("rules:\n  - { name: A, given: { language: el } }\n");
         assertTrue(message.contains("given must provide a script expression (a string, or expr in a map). [Byte array resource [inline]:2]"), message);
+    }
+
+    /** What a flow with this one command is refused with when the file is read. */
+    private static String commandFailure(String command) {
+        return failure("ruleflows:\n  - name: F\n    commands:\n      - " + command + "\n");
+    }
+
+    @Test
+    void aStepMissingItsPartsIsExplainedInYamlTerms() {
+        String at = " [Byte array resource [inline]:4]";
+        String bind = commandFailure("bind: { name: x }");
+        assertTrue(bind.contains("bind [x] must declare exactly one of: value, ref, or a script expression (expr)." + at), bind);
+        String when = commandFailure("when: { then: [ exit ] }");
+        assertTrue(when.contains("when requires [condition] and [then]." + at), when);
+        String forEach = commandFailure("forEach: { item: i, commands: [ exit ] }");
+        assertTrue(forEach.contains("forEach requires [source]." + at), forEach);
+    }
+
+    @Test
+    void anAliasInsideThePartItNamesIsAnError() {
+        String flow = "ruleflows:\n  - name: F\n    commands:";
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put(flow + " &c\n      - scope: { commands: *c }\n", "[scope] contains itself");
+        files.put(flow + "\n      - when: { condition: \"true\", then: &t [ { scope: { commands: *t } } ] }\n", "[scope] contains itself");
+        files.put(flow + "\n      - scope: &s { commands: [ { scope: *s } ] }\n", "[scope] contains itself");
+        files.forEach((yaml, text) -> {
+            String message = failure(yaml);
+            assertTrue(message.contains(text) && message.contains("[Byte array resource [inline]:4]"), message);
+        });
+    }
+
+    @Test
+    void anAliasUsedAgainBesideThePartItNamesIsRead() {
+        String yaml = """
+                rules:
+                  - { name: A, given: &g "true" }
+                  - { name: B, given: *g }
+                ruleflows:
+                  - name: F
+                    commands:
+                      - scope: { commands: &c [ exit ] }
+                      - scope: { commands: *c }
+                      - scope: { commands: [ { scope: { commands: *c } } ] }
+                """;
+        assertEquals(3, new YamlRuleReader(new GenericApplicationContext()).loadDefinitions(
+                new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8), "inline")));
+    }
+
+    /** A custom command with no body. */
+    private static class LeafCommand implements RuleFlowCommand {
+
+        LeafCommand() {
+            super();
+        }
+
+        @Override
+        public void execute(RuleFlowExecutionContext ctx) {
+            // only ever built
+        }
+    }
+
+    /** A custom command holding a body. */
+    private static class BodyCommand extends ContainerCommand {
+
+        BodyCommand() {
+            super();
+        }
+
+        @Override
+        public void execute(RuleFlowExecutionContext ctx) {
+            // only ever built
+        }
+    }
+
+    /** What building the beans of this file fails with: the messages of the exception and its causes. */
+    private static String buildFailure(String yaml) {
+        try (GenericApplicationContext context = new GenericApplicationContext()) {
+            context.registerBean("text", String.class, () -> "not a rule");
+            context.registerBean("leaf", LeafCommand.class, LeafCommand::new);
+            context.registerBean("container", BodyCommand.class, BodyCommand::new);
+            new YamlRuleReader(context).loadDefinitions(new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8), "inline"));
+            Throwable e = assertThrows(BeanCreationException.class, context::refresh);
+            StringBuilder messages = new StringBuilder();
+            for (; e != null; e = e.getCause()) messages.append(e.getMessage()).append('\n');
+            return messages.toString();
+        }
+    }
+
+    @Test
+    void whatABeanIsRefusedForWhenBuiltNamesNoXmlElement() {
+        String flow = "ruleflows:\n  - name: F\n    commands:\n      - ";
+        String missing = "class [com.example.Missing] declared in ";
+        Map<String, String> expected = new LinkedHashMap<>();
+        expected.put(flow + "run: { beanRef: text }\n", "Bean [text] referenced by a run step is a [java.lang.String]");
+        expected.put(flow + "asyncRun: { beanRef: text, as: a }\n", "Bean [text] referenced by an async run step is a [java.lang.String]");
+        expected.put(flow + "run: { class: com.example.Missing }\n", missing + "a run step.");
+        expected.put(flow + "asyncRun: { class: com.example.Missing, as: a }\n", missing + "an async run step.");
+        expected.put(flow + "run: { name: R, onException: { exception: com.example.Missing, commands: [ exit ] } }\n",
+                missing + "an exception handler.");
+        expected.put(flow + "command: { ref: leaf, commands: [ exit ] }\n", "Bean [leaf] referenced by a command step declares a nested body");
+        expected.put(flow + "command: { ref: container, commands: [ exit ] }\n      - command: { ref: container, commands: [ exit ] }\n",
+                "ContainerCommand bean [container] is used by more than one command step's body");
+        expected.put("validationRules:\n  - { name: V, errorCode: e }\n", "ValidationRule 'V' must have a given condition.");
+        List<String> problems = new ArrayList<>();
+        expected.forEach((yaml, text) -> {
+            String message = buildFailure(yaml);
+            if (!message.contains(text)) problems.add("expected: " + text + "\n  but was: " + message);
+        });
+        assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 }

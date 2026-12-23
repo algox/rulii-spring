@@ -66,7 +66,8 @@ final class XsdModel {
 
     record Attr(String name, boolean required, String defaultValue, ValueType type) { }
 
-    record ChildRef(XsdElement element, boolean many) { }
+    /** A child element; required when the element cannot be valid without one (not one of a choice). */
+    record ChildRef(XsdElement element, boolean many, boolean required) { }
 
     /** One element declaration, its type resolved. */
     static final class XsdElement {
@@ -146,10 +147,10 @@ final class XsdModel {
 
     private void walkType(Element complex, XsdElement into) {
         if ("true".equals(complex.getAttribute("mixed"))) into.text = true;
-        walk(complex, into, false);
+        walk(complex, into, false, false);
     }
 
-    private void walk(Element node, XsdElement into, boolean many) {
+    private void walk(Element node, XsdElement into, boolean many, boolean optional) {
         for (Element k : kids(node)) {
             switch (k.getLocalName()) {
                 case "attribute" -> into.attributes.put(k.getAttribute("name"), new Attr(k.getAttribute("name"),
@@ -157,12 +158,12 @@ final class XsdModel {
                         attributeType(k)));
                 case "element" -> {
                     XsdElement child = element(k);
-                    into.children.put(child.name, new ChildRef(child, many || repeats(k)));
+                    into.children.put(child.name, new ChildRef(child, many || repeats(k), !optional && !mayBeAbsent(k)));
                 }
                 case "extension" -> {
                     Element base = complexTypes.get(local(k.getAttribute("base")));
                     if (base != null) walkType(base, into);
-                    walk(k, into, many);
+                    walk(k, into, many, optional);
                 }
                 case "group" -> {
                     String name = local(k.getAttribute("ref"));
@@ -171,17 +172,18 @@ final class XsdModel {
                         // registered before the walk: the group's commands hold the group again
                         XsdElement holder = new XsdElement(name, null);
                         groupMembers.put(name, holder.children);
-                        walk(groupDecls.get(name), holder, true);
+                        walk(groupDecls.get(name), holder, true, true);
                     }
                 }
                 case "complexContent" -> {
                     if ("true".equals(k.getAttribute("mixed"))) into.text = true;
-                    walk(k, into, many);
+                    walk(k, into, many, optional);
                 }
-                case "sequence", "choice", "all" -> walk(k, into, many || repeats(k));
+                case "choice" -> walk(k, into, many || repeats(k), true);
+                case "sequence", "all" -> walk(k, into, many || repeats(k), optional || mayBeAbsent(k));
                 case "simpleContent" -> {
                     into.text = true;
-                    walk(k, into, many);
+                    walk(k, into, many, optional);
                 }
                 default -> { }
             }
@@ -282,6 +284,10 @@ final class XsdModel {
     private static boolean repeats(Element particle) {
         String max = particle.getAttribute("maxOccurs");
         return "unbounded".equals(max) || (!max.isEmpty() && Integer.parseInt(max) > 1);
+    }
+
+    private static boolean mayBeAbsent(Element particle) {
+        return "0".equals(particle.getAttribute("minOccurs"));
     }
 
     private static String local(String qualified) {
