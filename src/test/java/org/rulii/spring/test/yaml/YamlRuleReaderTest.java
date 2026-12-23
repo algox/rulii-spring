@@ -596,6 +596,9 @@ class YamlRuleReaderTest {
         expected.put(flow + "command: { ref: leaf, commands: [ exit ] }\n", "Bean [leaf] referenced by a command step declares a nested body");
         expected.put(flow + "command: { ref: container, commands: [ exit ] }\n      - command: { ref: container, commands: [ exit ] }\n",
                 "ContainerCommand bean [container] is used by more than one command step's body");
+        expected.put(flow + "command: { ref: container, commands: [ exit ] }\n  - name: G\n    commands:\n"
+                        + "      - command: { ref: container, commands: [ exit ] }\n",
+                "Failed to build RuleFlow [G]: ContainerCommand bean [container] is used by more than one command step's body");
         expected.put("validationRules:\n  - { name: V, errorCode: e }\n", "ValidationRule 'V' must have a given condition.");
         List<String> problems = new ArrayList<>();
         expected.forEach((yaml, text) -> {

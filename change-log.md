@@ -20,6 +20,14 @@ Built against rulii `2.4.0`.
 
 - **Behaviour change: a rulii `Converter` bean of exactly the types of a built-in converter is used.** The built-in converters read from `CharSequence`, so a `Converter<CharSequence, LocalDate>` bean, for example, was replaced by the built-in one without a word; one declared from `String` always worked. Custom converter beans now come first in every case, as documented. The fix is in rulii 2.4.0.
 
+### Sources
+
+- **A rule in an imported XML file reports its own file.** A rule, rule set or rule flow in a file reached through `<import>` from an `@RuleScan(xmlLocations)` file reported the scanned file's name with a line of the imported one. It now reports the imported file: `classpath:rules/discounts.xml` when the scan names a file, the full path when it names a folder or a pattern.
+
+### Rule flows
+
+- **Behaviour change: a `ContainerCommand` bean shared by the steps of two rule flows fails at start-up.** A container holds one body, so with a singleton bean both flows silently ran the body of the flow built last. The error is the one two steps of a single flow already gave, and names the remedy: declare the bean with `@Scope("prototype")`. A container bean that already has a body of its own (set in Java) can no longer be given another in a rule file.
+
 ### Breaking changes
 
 - **`org.rulii.spring.xml` is now `org.rulii.spring.definition`**, as the package reads YAML and JSON as well as XML. Java code that uses one of its classes needs the new package: `RuleFactoryBean`, `RuleSetFactoryBean`, `RuleFlowFactoryBean`, `ValidationRuleFactoryBean`, `PredefinedValidationRuleFactoryBean`, `XmlSource`, `XmlSourceExtractor`, `LineTrackingDocumentLoader`, `ScriptExpression`, `RuleFlowCommandDefinition` and `RuliiNamespaceHandler`. The old names are not kept: an XML `<bean class="org.rulii.spring.xml.…">` or a `spring.handlers` entry of your own naming the old handler fails at start-up. Rule files are not affected: the `<r:...>` namespace, rulii-spring's own `spring.handlers`, both XSD locations (`classpath:org/rulii/spring/xml/rulii-spring.xsd`, `https://www.rulii.org/spring/rulii-spring.xsd`), `@RuleScan`, `@ImportResource` and `getDefinition().getSource()` work as before.

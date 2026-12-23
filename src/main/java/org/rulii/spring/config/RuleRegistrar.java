@@ -303,8 +303,9 @@ public class RuleRegistrar implements ImportBeanDefinitionRegistrar, Environment
                     String label = labelFor(location, explicitFile, resource);
                     LOGGER.info("Loading XML rule context [" + label + "]");
                     // Folder scans resolve to absolute file or jar URLs; the label keeps the
-                    // location as the application wrote it, so sources are stable across machines.
-                    reader.setSourceExtractor(new XmlSourceExtractor(r -> label));
+                    // location as the application wrote it, so sources are stable across machines. A file
+                    // this one imports is read by the same reader and is known by its own label.
+                    reader.setSourceExtractor(new XmlSourceExtractor(r -> r.equals(resource) ? label : XmlSource.location(r)));
                     reader.loadBeanDefinitions(resource);
                     loaded.add(label);
                 }

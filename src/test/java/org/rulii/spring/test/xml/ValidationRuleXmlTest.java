@@ -233,4 +233,17 @@ class ValidationRuleXmlTest {
     private static RuleContext buildContext() {
         return RuleContext.builder().standard().build();
     }
+
+    @Test
+    void aScriptRulesViolationDoesNotListTheRuleContext() {
+        RuleContext ctx = buildContext();
+        ctx.getBindings().bind("age", -5);
+        RuleViolations violations = new RuleViolations();
+        ctx.getBindings().bind("violations", violations);
+
+        minAgeRule.run(ctx);
+
+        assertEquals("INVALID_AGE", violations.getViolation(0).getErrorCode());
+        assertTrue(violations.getViolation(0).getParameters().isEmpty(), violations.getViolation(0).getParameters().toString());
+    }
 }

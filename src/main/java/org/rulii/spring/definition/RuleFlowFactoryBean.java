@@ -100,6 +100,7 @@ public class RuleFlowFactoryBean implements FactoryBean<RuleFlow<?>>, Initializi
     // Guards against reusing one ContainerCommand instance for several <command> bodies:
     // setBody() mutates the bean, so a shared instance would silently keep only the last
     // body. Container beans should be @Scope("prototype") when referenced more than once.
+    // Needed beside the check for a body for a container inside itself: its body is not set yet.
     private final Set<ContainerCommand> usedContainers = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public RuleFlowFactoryBean() {
@@ -215,7 +216,8 @@ public class RuleFlowFactoryBean implements FactoryBean<RuleFlow<?>>, Initializi
                     + " nested body but is not a ContainerCommand (" + command.getClass().getName() + ").");
         }
 
-        if (!usedContainers.add(container)) {
+        // A container with a body is in use already, by this flow or by another one.
+        if (!usedContainers.add(container) || !container.getBody().isEmpty()) {
             throw new UnrulyException("ContainerCommand bean [" + custom.beanRef() + "] is used by more than"
                     + " one command step's body - its body would be silently overwritten. Declare the bean with"
                     + " @Scope(\"prototype\") so each usage gets its own instance.");
