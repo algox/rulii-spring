@@ -22,15 +22,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.rulii.convert.ConversionException;
 import org.rulii.convert.Converter;
 import org.rulii.convert.ConverterRegistry;
+import org.rulii.convert.ConverterTemplate;
+import org.rulii.spring.config.RuleConfig;
 import org.rulii.spring.convert.SpringConverterAdapter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.core.convert.support.DefaultConversionService;
 
+import java.lang.reflect.Type;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -91,5 +96,32 @@ class ConverterPrecedenceTest {
         ConversionException ex = assertThrows(ConversionException.class,
                 () -> converter.convert("not-a-number", Integer.class));
         assertNotNull(ex.getCause(), "the Spring cause must be preserved");
+    }
+
+    /** Declared as rulii's own text converters are, so for exactly the types of a built-in one. */
+    static class UkDateConverter extends ConverterTemplate<CharSequence, LocalDate> {
+
+        UkDateConverter() {
+            super();
+        }
+
+        @Override
+        public LocalDate convert(CharSequence value, Type toType) {
+            return LocalDate.parse(value, CUSTOM_FORMAT);
+        }
+    }
+
+    @Test
+    void aConverterBeanOfTheSameTypesAsABuiltInOneWins() {
+        new ApplicationContextRunner().withConfiguration(AutoConfigurations.of(RuleConfig.class))
+                .withBean(UkDateConverter.class, UkDateConverter::new)
+                .run(context -> {
+                    ConverterRegistry registry = context.getBean(ConverterRegistry.class);
+                    Converter<String, LocalDate> converter = registry.find(String.class, LocalDate.class);
+
+                    assertSame(context.getBean(UkDateConverter.class), converter);
+                    assertEquals(LocalDate.of(2026, 12, 25), converter.convert("25/12/2026", LocalDate.class));
+                    assertNotNull(registry.find(String.class, Integer.class), "the built-in ones cover the rest");
+                });
     }
 }
