@@ -599,11 +599,13 @@ If you have Claude Code installed, invoke any skill with its slash command from 
 |---|---|---|
 | New Rule | `/new-rule` | Creates a rulii `@Rule` class with Spring injection — covers declarative and lambda styles, `@Value`, `@Autowired`, `ObjectFactory`, and preConditions |
 | New RuleSet | `/new-ruleset` | Full RuleSet builder API — lifecycle hooks, input params, stop conditions, `.validating()` mode, and Spring `@Bean` wiring with `@RuleScan` and `@Qualifier` |
+| New Decision Table | `/new-decision-table` | When a table beats separate rules, cell syntax, hit policies, defaults, and tables in YAML and XML rule files with their rows in place or in Markdown or CSV files |
 | New Validation Rule | `/new-validation-rule` | Creates a custom `ValueValidationRule` with its companion builder — covers supported types, `isValid()` logic, violation customisation, and the full checklist |
+| New YAML Rules | `/new-yaml-rules` | Declares rules, checks, rule sets and flows in YAML or JSON rule files: loading, quoting, placeholders, shared functions, every flow step, and what start-up errors mean |
 | New XML RuleSet | `/new-xml-ruleset` | Declares rules, rulesets, and predefined validators in Spring XML using the rulii namespace — covers SpEL expressions, lifecycle hooks, property placeholders, and `@RuleScan` loading |
 | New XML RuleFlow | `/new-xml-ruleflow` | Declares RuleFlows in Spring XML — covers the command grammar (`run`/`bind`/`when`/`for-each`/`scope`), async execution, exception handling, custom commands, and terse attribute forms |
-| Write Test | `/write-test` | JUnit 5 + Spring Boot test patterns — `@SpringBootTest` setup, `@RuleScan` wiring, PASS/FAIL/SKIP scenarios, XML rule testing, and Spring message resolution |
-| Debug Rule | `/debug-rule` | Diagnostic guide for rules that produce the wrong result — covers SKIP (type mismatch), missing bindings, Spring discovery failures, `@Value` injection issues, and tracing |
+| Write Test | `/write-test` | JUnit 6 + Spring Boot test patterns — recorded runs with assertions, tables of cases and rule coverage (`rulii-test`), `@SpringBootTest` setup, `@RuleScan` wiring, PASS/FAIL/SKIP scenarios, XML rule testing, and Spring message resolution |
+| Debug Rule | `/debug-rule` | Diagnostic guide for rules that produce the wrong result — records the run and reads the trace, then covers SKIP (type mismatch), missing bindings, Spring discovery failures, `@Value` injection issues, and tracing |
 
 ### Using the skills in your own project
 
@@ -613,7 +615,9 @@ copy the skills into your own project's `.claude/skills/` directory:
 ```bash
 cp -r <path-to-rulii-spring>/.claude/skills/new-rule             .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-ruleset           .claude/skills/
+cp -r <path-to-rulii-spring>/.claude/skills/new-decision-table    .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-validation-rule   .claude/skills/
+cp -r <path-to-rulii-spring>/.claude/skills/new-yaml-rules        .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-xml-ruleset       .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-xml-ruleflow      .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/write-test            .claude/skills/
