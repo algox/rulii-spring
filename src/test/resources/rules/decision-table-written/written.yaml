@@ -1,0 +1,10 @@
+decisionTables:
+  - name: fee
+    inputs:
+      - { name: price, type: double }
+    outputs:
+      - { name: fee, type: int, default: "${limit.fee:9}" }
+      - { name: note, type: java.lang.String }
+    rows: |
+      | price               | fee | note                    |
+      | > ${limit.price:77} | 0   | = '${limit.note:n}'     |

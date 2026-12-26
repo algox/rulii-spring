@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:r="http://www.rulii.org/schema/rulii"
+ xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd http://www.rulii.org/schema/rulii https://www.rulii.org/spring/rulii-spring.xsd">
+    <r:decisionTable name="fee">
+        <r:input name="price" type="double"/>
+        <r:output name="fee" type="int" default="${limit.fee:9}"/>
+        <r:output name="note" type="java.lang.String"/>
+        <r:rows>
+            | price               | fee | note                |
+            | > ${limit.price:77} | 0   | = '${limit.note:n}' |
+        </r:rows>
+    </r:decisionTable>
+</beans>
