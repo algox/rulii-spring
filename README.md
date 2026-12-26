@@ -3,7 +3,7 @@
 
 # _rulii-spring_
 **Spring Boot integration for the [rulii](https://github.com/algox/rulii) rule engine** <br/>
-<sub> _Auto-configuration_ &middot; _Rule discovery via @RuleScan_ &middot; _Spring bean injection in Rules_ &middot; _SpEL scripting_ &middot; _Rules, RuleSets & RuleFlows in XML_ &middot; _Externalized messages_ &middot; _Spring type conversion_ </sub>
+<sub> _Auto-configuration_ &middot; _Rule discovery via @RuleScan_ &middot; _Spring bean injection in Rules_ &middot; _SpEL scripting_ &middot; _Rules, decision tables & flows in YAML or XML_ &middot; _Metrics_ &middot; _Externalized messages_ &middot; _Spring type conversion_ </sub>
 
 ---
 
@@ -19,8 +19,8 @@
 
 - [What is it?](#what-is-it)
 - [Features](#features)
+- [What's New in 2.4.0](#whats-new-in-240)
 - [What's New in 2.3.0](#whats-new-in-230)
-- [What's New in 2.2.0](#whats-new-in-220)
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
 - [Rule Discovery](#rule-discovery)
@@ -29,7 +29,9 @@
 - [Using RuleSets in Services](#using-rulesets-in-services)
 - [SpEL Scripting](#spel-scripting)
 - [Bean Validation](#bean-validation)
+- [Rules in YAML](#rules-in-yaml)
 - [Rules, RuleSets & RuleFlows in XML](#rules-rulesets--ruleflows-in-xml)
+- [Metrics](#metrics)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 
@@ -55,11 +57,39 @@ reading this guide.
 - Default parameter values using Spring's type conversion system
 - Spring Expression Language (SpEL) as a rule scripting language
 - Jakarta Bean Validation on rulii, opt-in: add [rulii-bean-validation](https://github.com/algox/rulii-bean-validation) and the application's `Validator` runs on the rule engine in place of Hibernate Validator, wired into the Spring rulii context (`rulii.validation.enabled=false` turns it off again; JPA keeps validating entities with Hibernate Validator); [rulii-explorer](https://github.com/algox/rulii-explorer) can show the validated beans and their constraints (`rulii.explorer.beans.enabled=true`)
-- Declare Rules, RuleSets, and RuleFlows in XML using the `rulii` Spring namespace
+- Declare rules, checks, rule sets, decision tables and flows in YAML or JSON files, or in XML using the `rulii` Spring namespace
+- Metrics of your rules through Micrometer (`rulii.metrics.enabled=true`)
 - `${property:default}` placeholders in script text, resolved from the Spring `Environment`
-- `category` / `tags` on every XML artifact, with file-level `<r:defaults>` (rulii 2.1)
-- XML-declared artifacts know their file and line, and the `${...}` text as written, for tools such as
+- `category` / `tags` on everything declared in a rule file, with file-level defaults
+- Everything declared in a rule file knows their file and line, and the `${...}` text as written, for tools such as
   [rulii-explorer](https://github.com/algox/rulii-explorer)
+
+---
+
+## What's New in 2.4.0
+
+- **Rules in YAML and JSON** — `@RuleScan(yamlLocations = ...)` loads rule files with everything the XML namespace can
+  declare, and a JSON Schema lets your editor complete the keys. XML stays, and the two can refer to each other. See
+  [Rules in YAML](#rules-in-yaml).
+- **Decision tables in rule files** — with their rows in place, or in a CSV or Markdown file next to them.
+- **Metrics** — `rulii.metrics.enabled=true` counts and times your rule sets, decision tables and flows in Micrometer, and
+  counts how often each rule passes and each row matches. See [Metrics](#metrics).
+- **Functions for your scripts** — `T(com.acme.Money)` as an `init` makes the public static methods of the class callable
+  from every SpEL expression: `#percentOf(#ctx.total, 10)`. JavaScript takes functions as text or a file.
+- **Validation services** — an interface annotated with `@ValidationService` becomes a bean that validates its arguments
+  (needs [rulii-bean-validation](https://github.com/algox/rulii-bean-validation) 1.2.0).
+- **Changed behaviour** — a `ContainerCommand` bean shared by two flows fails at start-up, where both flows used to run the
+  body of the one built last; a `Converter` bean of exactly a built-in converter's types is used, where the built-in one
+  replaced it.
+- **Breaking, for Java code only** — the package `org.rulii.spring.xml` is now `org.rulii.spring.definition`. Rule files and
+  the namespace are not affected.
+- **Built against rulii 2.4.0** — see its [changelog](https://github.com/algox/rulii/blob/develop/change-log.md).
+
+> **Coming from 2.2 or earlier?** A rule flow goes on after its flow-level exception handler (since 2.3.0). Nothing
+> fails: the flow returns a result worked out without the step that failed. Look at your handlers, and end them with
+> `<r:exit/>` (`- exit` in YAML) where the next steps make no sense.
+
+Full details in the [changelog](change-log.md).
 
 ---
 
@@ -82,32 +112,6 @@ reading this guide.
   failed step and the flow continues (end the handler with `<r:exit/>` for the old behaviour), and `<r:decimal>`
   rejects surrounding spaces unless `allowSpace="true"`. See the
   [rulii changelog](https://github.com/algox/rulii/blob/develop/change-log.md).
-
----
-
-## What's New in 2.2.0
-
-In 2.2.0 rulii-bean-validation came with rulii-spring and was on by default; 2.3.0 makes it opt-in (above).
-
-- **Bean Validation on the rule engine** — [rulii-bean-validation](https://github.com/algox/rulii-bean-validation)
-  comes with rulii-spring, and the auto-configuration makes it the application's `Validator`: pinned to the rulii
-  provider whatever the classpath order, and wired to the Spring `RuleRegistry` (`@Validate("orderRules")` names a
-  bean), the Spring rulii context, every `ConstraintMapper` and `ValueExtractor` bean, and `rulii.validation.failFast`.
-  Boot's method validation (`@Validated`) and `ValidationConfigurationCustomizer` beans work unchanged, and
-  `BeanValidator` is a bean too. See [Bean Validation](#bean-validation).
-- **In place of Hibernate Validator** — an application that validated with Hibernate Validator validates with rulii
-  once rulii-spring 2.2.0 is on the classpath, whether it is added for the first time or upgraded from 2.1, with
-  nothing else changed. `rulii.validation.enabled=false` keeps Hibernate Validator, deterministically, while both
-  providers are on the classpath.
-- **Default scripting language from configuration** — `rulii.script.defaultLanguage` in `application.properties`
-  (`el` for SpEL) sets the language of `@Expr` conditions and script rules that name none.
-- **Result type in XML** — rulii 2.2 keeps a formal result type in every rule set and flow definition. A script
-  cannot declare its return type, so `type` on `<r:result-extractor>` and `<r:returning>`, or `result-type` on
-  `<r:ruleset>` / `<r:ruleflow>`, states it; an unknown class fails the bean with the XML location. See
-  [RuleSets](#rulesets) and [RuleFlows](#ruleflows).
-- **Built against rulii 2.2.0** — see [What's New in rulii 2.2.0](https://rulii.org/blog/rulii-2-2-0/).
-
-Full details in the [changelog](change-log.md).
 
 ---
 
@@ -415,6 +419,50 @@ public class OrderService {
 
 ---
 
+## Rules in YAML
+
+**New in 2.4.0** — rules, checks, rule sets, decision tables and flows can live in YAML or JSON files, with SpEL expressions
+for the logic:
+
+```yaml
+rules:
+  - name: premiumOrder
+    description: Orders from 500 on are premium.
+    given: "#ctx.total >= ${orders.premiumFrom:500}"
+    then: "#ctx.tier = 'PREMIUM'"
+    otherwise: "#ctx.tier = 'STANDARD'"
+
+decisionTables:
+  - name: shipping
+    description: How an order ships, and what that costs.
+    inputs:
+      - { name: country, type: java.lang.String }
+      - { name: total, type: java.math.BigDecimal }
+    outputs:
+      - { name: carrier, type: java.lang.String }
+      - { name: fee, type: java.math.BigDecimal }
+    rows: { file: shipping.csv }             # next to this file
+```
+
+```java
+@Configuration
+@RuleScan(yamlLocations = "classpath:rules/")    // every .yaml, .yml and .json file in the folder
+public class RuleConfig {
+}
+```
+
+Everything declared is a Spring bean of its `name`. **Quote your expressions:** they start with `#`, and so does a YAML
+comment. For completion in the editor, make this the first line of the file:
+
+```yaml
+# yaml-language-server: $schema=https://www.rulii.org/spring/rulii-spring.schema.json
+```
+
+The [documentation](https://rulii.org/spring/yaml-rules/) covers checks, rule sets, flows and every step; the
+`/new-yaml-rules` Claude Code skill (below) does too.
+
+---
+
 ## Rules, RuleSets & RuleFlows in XML
 
 Rules do not have to be Java classes. The `rulii` XML namespace lets you externalize entire rule files —
@@ -587,6 +635,25 @@ RuleFlow<?> flow   = ruleRegistry.getRuleFlow("OrderFlow");
 
 > The `/new-xml-ruleset` and `/new-xml-ruleflow` Claude Code skills (below) cover the complete
 > element grammar, including the parts not shown here.
+
+---
+
+## Metrics
+
+**New in 2.4.0** — with Micrometer on the classpath (`spring-boot-starter-actuator` brings it):
+
+```properties
+rulii.metrics.enabled=true
+```
+
+| Meter | Measures |
+|---|---|
+| `rulii.ruleset.time`, `rulii.decisiontable.time`, `rulii.ruleflow.time` | runs, how they ended, and how long they took |
+| `rulii.rule.runs` | how often each rule passed, failed, was skipped or threw |
+| `rulii.decisiontable.rows` | how often each row matched; `none` when no row did |
+
+Names and exception classes only, never a value. The [documentation](https://rulii.org/spring/metrics/) has the settings and
+what the numbers do not count.
 
 ---
 
