@@ -3,3 +3,5 @@ org.rulii.spring.validation.BeanValidationConfig
 org.rulii.spring.validation.HibernateValidatorConfig
 org.rulii.spring.validation.JpaValidationConfig
 org.rulii.spring.validation.BeanValidationDependencyCheck
+org.rulii.spring.metrics.MetricsConfig
+org.rulii.spring.metrics.MetricsDependencyCheck

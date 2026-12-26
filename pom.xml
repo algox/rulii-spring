@@ -40,6 +40,7 @@
         <spring.context.version>7.0.9</spring.context.version>
         <spring.boot.autoconfigure.version>4.1.1</spring.boot.autoconfigure.version>
         <snakeyaml.version>2.6</snakeyaml.version>
+        <micrometer.version>1.17.1</micrometer.version>
         <logback.classic.version>1.5.38</logback.classic.version>
         <junit.version>6.0.3</junit.version>
         <spring.boot.starter.test.version>4.1.1</spring.boot.starter.test.version>
@@ -95,6 +96,14 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- Metrics of the rules (rulii.metrics.enabled=true); Spring Boot applications with Actuator already have it -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-core</artifactId>
+            <version>${micrometer.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- Bean Validation on rulii is opt-in: the application adds this dependency itself, and that is the switch
              (rulii.validation.enabled=false turns it off again). Optional, so it does not come with this module. -->
         <dependency>
@@ -136,6 +145,14 @@
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter-engine</artifactId>
             <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- How the meters come out in Prometheus -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <version>${micrometer.version}</version>
             <scope>test</scope>
         </dependency>
 
