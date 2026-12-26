@@ -11,7 +11,8 @@ Use this guide when the user wants to define rulii rules or rulesets in a Spring
 ---
 
 YAML can declare the same things with less to type; for a new project prefer it, `/new-yaml-rules`.
-Rules that differ only in their values belong in a decision table (`<r:decisionTable>`), `/new-decision-table`.
+Rules that look at the same facts, one of which decides, belong in a decision table (`<r:decisionTable>`, its rows usually in a
+CSV or Markdown file), `/new-decision-table`.
 
 ## 1. Namespace declaration (required boilerplate)
 

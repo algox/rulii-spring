@@ -14,12 +14,15 @@ In a Spring application put the table in a rule file (section 9) unless the proj
 
 | The cases... | Use |
 |---|---|
-| ask the same questions with other values: bands, tiers, rate sheets, mappings | a **decision table**: one row per case |
+| look at the same facts together, and one of them decides: eligibility, routing, approvals, tiers, rates | a **decision table**: one row per case |
 | each ask a question of their own, or do something of their own | **rules** in a RuleSet (`/new-rule`, `/new-ruleset`) |
 | are values somebody outside the code has to read or change | a **decision table** with its rows in a file |
 
 Signs in existing code that a table is hiding: a `switch` or a chain of `if` on the same variables, a `List` or `Map`
-of bands inside a rule, several rules that differ only in their constants.
+of bands inside a rule, several rules that test the same bindings.
+
+Put the rows in a CSV or Markdown file (section 6) unless the table is small and belongs to the code: that is the usual case,
+and the people who own the decision can then change it.
 
 A rule can look its numbers up in a table: keep the rule when something else (a quote line, an audit) refers to it by name.
 
