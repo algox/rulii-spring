@@ -21,9 +21,29 @@
         Configures the default scripting language used when no language attribute
         is specified on a condition or action element. The directive is scoped to
         the XML file that declares it and applies regardless of its position.
+
+        <rulii:scripting defaultLanguage="js">
+            <rulii:init file="pricing.js"/>
+            <rulii:init language="el">T(com.acme.Prices)</rulii:init>
+        </rulii:scripting>
+
+        Each init adds common functions to a language, before any rule is built: a script
+        (js), or a class whose static methods become functions (el). Its text is the body,
+        the expr attribute, or a file, relative to this one or with classpath: or file:.
+        Unlike the default language, init scripts reach the scripts of every file. As in
+        any script, ${key} in one is a Spring placeholder; write \${...} for a literal.
     -->
+    <complexType name="initType" mixed="true">
+        <attribute name="expr" type="string"/>
+        <attribute name="language" type="string"/>
+        <attribute name="file" type="string"/>
+    </complexType>
+
     <element name="scripting">
         <complexType>
+            <sequence>
+                <element name="init" type="rulii:initType" minOccurs="0" maxOccurs="unbounded"/>
+            </sequence>
             <attribute name="defaultLanguage" type="string" default="el"/>
         </complexType>
     </element>

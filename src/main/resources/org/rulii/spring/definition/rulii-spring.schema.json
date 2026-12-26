@@ -10,7 +10,7 @@
       "type": "string"
     },
     "scripting": {
-      "description": "The script language used where a script names none.",
+      "description": "The script language used where a script names none, and init scripts: common functions for every script of a language.",
       "$ref": "#/$defs/scripting"
     },
     "defaults": {
@@ -168,8 +168,52 @@
             "defaultLanguage": {
               "$ref": "#/$defs/scalar",
               "default": "el"
+            },
+            "init": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/init"
+                  }
+                },
+                {
+                  "$ref": "#/$defs/init"
+                }
+              ]
             }
           },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "init": {
+      "description": "Common functions for a script language, added before any rule is built: the script as text, as { language, expr }, or as { language, file } (relative to this file, classpath: or file:).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/nonBlank"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "expr": {
+              "$ref": "#/$defs/nonBlank"
+            },
+            "language": {
+              "$ref": "#/$defs/scalar"
+            },
+            "file": {
+              "$ref": "#/$defs/nonBlank"
+            }
+          },
+          "oneOf": [
+            {
+              "required": ["expr"]
+            },
+            {
+              "required": ["file"]
+            }
+          ],
           "additionalProperties": false
         }
       ]

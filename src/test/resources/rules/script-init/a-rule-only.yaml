@@ -1,0 +1,5 @@
+scripting:
+  defaultLanguage: js
+rules:
+  - name: EarlyRule
+    given: round2(1.239) == 1.24

@@ -1,0 +1,3 @@
+scripting:
+  init:
+    - file: https://example.com/x.js

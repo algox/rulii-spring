@@ -1,0 +1,4 @@
+scripting:
+  init:
+    - language: jakarta-el
+      expr: x

@@ -21,10 +21,19 @@ package org.rulii.spring.script.el;
 // must be loadable WITHOUT Spring on the classpath so that isAvailable() can gracefully report
 // false during ServiceLoader discovery when spring-expression (a provided dependency) is absent.
 import org.rulii.lib.spring.util.Assert;
+import org.rulii.model.UnrulyException;
+import org.rulii.script.EvaluationException;
+import org.rulii.script.InitScriptEnabled;
+import org.rulii.script.Script;
 import org.rulii.script.ScriptCompiler;
 import org.rulii.script.ScriptOptions;
 import org.rulii.script.ScriptProcessor;
 import org.rulii.script.ScriptProcessorFactory;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * A {@link ScriptProcessorFactory} for the Spring Expression Language (SpEL) scripting engine.
@@ -51,7 +60,7 @@ import org.rulii.script.ScriptProcessorFactory;
  * @see SpelScriptCompiler
  * @see SpelScriptProcessor
  */
-public class SpelScriptProcessorFactory implements ScriptProcessorFactory {
+public class SpelScriptProcessorFactory implements ScriptProcessorFactory, InitScriptEnabled {
 
     /** The language identifier used to select this factory: {@value}. */
     public static final String LANGUAGE_NAME = "el";
@@ -61,6 +70,8 @@ public class SpelScriptProcessorFactory implements ScriptProcessorFactory {
 
     private final String languageName;
     private final String bindingName;
+    // The static methods of the classes the init scripts name, by method name.
+    private volatile Map<String, Method> functions = Map.of();
 
     private static boolean detectSpel() {
         try {
@@ -135,13 +146,71 @@ public class SpelScriptProcessorFactory implements ScriptProcessorFactory {
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * <p>SpEL cannot define a function in its own text, so an init script of this language names a class,
+     * {@code T(com.acme.Prices)}, and every public static method of that class can be called by its name:
+     * {@code #round2(price)}. SpEL knows one function per name, so a class with an overloaded static method, or
+     * with one of a name already taken, is refused; {@code T(com.acme.Prices).round2(price)} calls those.
+     *
+     * @since 2.4
+     */
+    @Override
+    public synchronized void init(Script<?> script) {
+        Assert.notNull(script, "script cannot be null.");
+        Map<String, Method> result = new HashMap<>(functions);
+        boolean found = false;
+
+        for (Method method : functionClass(script).getMethods()) {
+            if (!Modifier.isStatic(method.getModifiers()) || method.isSynthetic()) continue;
+
+            found = true;
+            Method existing = result.putIfAbsent(method.getName(), method);
+            boolean taken = existing != null && !existing.equals(method); // the same class added again is fine
+
+            if (taken || method.getName().equals(bindingName)) {
+                // Not there before this init script: another method of the same class.
+                boolean overloaded = taken && !functions.containsKey(method.getName());
+                throw new UnrulyException("Function [#" + method.getName() + "] of init script [" + script.getScript() + "] is "
+                        + (overloaded ? "overloaded." : "already taken by [" + (taken ? existing : "the bindings") + "]."));
+            }
+        }
+
+        if (!found) throw new UnrulyException("Init script [" + script.getScript()
+                + "] adds no function: its class has no public static method.");
+
+        functions = Map.copyOf(result);
+    }
+
+    @Override
+    public synchronized void clearInit() {
+        functions = Map.of();
+    }
+
+    /** The class an init script names. */
+    private Class<?> functionClass(Script<?> script) {
+        Object result;
+
+        try {
+            result = SpelScriptProcessor.valueOf((SpelScript<?>) script);
+        } catch (Exception e) {
+            throw new EvaluationException(script.getScript(), e.getMessage(), e);
+        }
+
+        if (result instanceof Class<?> functionClass) return functionClass;
+
+        throw new UnrulyException("An init script of language [" + languageName + "] names a class, T(com.acme.Prices); ["
+                + script.getScript() + "] does not.");
+    }
+
+    /**
      * Creates a new {@link SpelScriptProcessor} for evaluating compiled SpEL scripts.
      *
      * @return a new {@link SpelScriptProcessor} instance
      */
     @Override
     public ScriptProcessor getScriptProcessor() {
-        return new SpelScriptProcessor(languageName, bindingName);
+        return new SpelScriptProcessor(languageName, bindingName, () -> functions);
     }
 
     /**

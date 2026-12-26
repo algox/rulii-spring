@@ -144,7 +144,11 @@ public class YamlRuleReader {
             for (YamlTranslator.Import entry : file.imports()) count += loadImport(resource, location, entry);
             DefinitionContext context = context(resource, location);
             for (RuliiNode node : file.root().children()) {
-                if (YamlSpec.SCRIPTING.equals(node.name()) || YamlSpec.DEFAULTS.equals(node.name())) continue;
+                if (YamlSpec.DEFAULTS.equals(node.name())) continue;
+                if (YamlSpec.SCRIPTING.equals(node.name())) {
+                    count += ScriptingBeanDefinitionParser.registerInits(node, context);
+                    continue;
+                }
                 register(node, context);
                 count++;
             }

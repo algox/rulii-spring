@@ -25,6 +25,10 @@ import org.springframework.expression.EvaluationContext;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.util.Assert;
 
+import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.function.Supplier;
+
 /**
  * A {@link ScriptProcessor} implementation that evaluates Spring Expression Language (SpEL)
  * scripts within a Rulii {@link RuleContext}.
@@ -56,6 +60,7 @@ public class SpelScriptProcessor implements ScriptProcessor {
 
     private final String languageName;
     private final String bindingName;
+    private final Supplier<Map<String, Method>> functions;
 
     /**
      * Constructs a new {@code SpelScriptProcessor} with the specified language and binding variable names.
@@ -65,11 +70,26 @@ public class SpelScriptProcessor implements ScriptProcessor {
      *                     exposed in the SpEL context (e.g. {@code "ctx"}); must not be empty
      */
     public SpelScriptProcessor(String languageName, String bindingName) {
+        this(languageName, bindingName, Map::of);
+    }
+
+    /**
+     * Constructs a new {@code SpelScriptProcessor} whose expressions can call the given functions.
+     *
+     * @param languageName the language identifier this processor handles; must not be empty
+     * @param bindingName  the variable name the bindings are exposed under; must not be empty
+     * @param functions    the static methods callable as {@code #name(...)}, asked for on every evaluation;
+     *                     must not be {@code null}
+     * @since 2.4
+     */
+    SpelScriptProcessor(String languageName, String bindingName, Supplier<Map<String, Method>> functions) {
         super();
         Assert.hasText(languageName, "languageName cannot be empty.");
         Assert.hasText(bindingName, "bindingName cannot be empty.");
+        Assert.notNull(functions, "functions cannot be null.");
         this.languageName = languageName;
         this.bindingName = bindingName;
+        this.functions = functions;
     }
 
     /**
@@ -133,6 +153,11 @@ public class SpelScriptProcessor implements ScriptProcessor {
         }
     }
 
+    /** The value of a script that needs no bindings. Not in the factory, which has to load without spring-expression. */
+    static Object valueOf(SpelScript<?> script) {
+        return script.getExpression().getValue(new StandardEvaluationContext());
+    }
+
     /**
      * Builds a {@link StandardEvaluationContext} rooted at the rule context's bindings.
      * The bindings are also exposed as a named variable ({@link #getBindingsName()}), and a
@@ -147,6 +172,7 @@ public class SpelScriptProcessor implements ScriptProcessor {
 
         StandardEvaluationContext result = new StandardEvaluationContext(ruleContext.getBindings());
         result.addPropertyAccessor(BINDING_ACCESSOR);
+        functions.get().forEach(result::registerFunction);
         result.setVariable(getBindingsName(), ruleContext.getBindings());
 
         return result;

@@ -1,0 +1,4 @@
+scripting:
+  init:
+    - { language: js, file: template.js }
+rules: []

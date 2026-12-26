@@ -1,0 +1,4 @@
+scripting:
+  init:
+    - file: pricing.js
+      expr: x

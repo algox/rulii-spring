@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:r="http://www.rulii.org/schema/rulii"
+       xsi:schemaLocation="
+           http://www.springframework.org/schema/beans
+           https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.rulii.org/schema/rulii
+           https://www.rulii.org/spring/rulii-spring.xsd">
+
+    <r:rule name="LargeOrder">
+        <r:given>isLarge()</r:given>
+        <r:then>ctx.total = withVat(ctx.price)</r:then>
+    </r:rule>
+
+    <r:rule name="SpelRule">
+        <r:given language="el">#half(price) > 50</r:given>
+    </r:rule>
+
+    <r:scripting defaultLanguage="js">
+        <r:init file="pricing.js"/>
+        <r:init>function isLarge() { return withVat(ctx.price) > 100; }</r:init>
+        <r:init language="el">T(org.rulii.spring.test.config.ScriptInitFileTest$Prices)</r:init>
+    </r:scripting>
+</beans>

@@ -1,0 +1,14 @@
+{
+  "scripting": {
+    "defaultLanguage": "js",
+    "init": [
+      { "file": "pricing.js" },
+      "function isLarge() { return withVat(ctx.price) > 100; }",
+      { "language": "el", "expr": "T(org.rulii.spring.test.config.ScriptInitFileTest$Prices)" }
+    ]
+  },
+  "rules": [
+    { "name": "LargeOrder", "given": "isLarge()", "then": "ctx.total = withVat(ctx.price)" },
+    { "name": "SpelRule", "given": { "language": "el", "expr": "#half(price) > 50" } }
+  ]
+}

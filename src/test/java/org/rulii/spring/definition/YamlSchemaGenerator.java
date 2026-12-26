@@ -43,9 +43,9 @@ final class YamlSchemaGenerator {
 
     /**
      * What the parsers refuse without content, though no single key is required: one target of three, a script,
-     * a condition and then, or rows given as text or a file.
+     * a condition and then, or rows or an init script given as text or a file.
      */
-    private static final Set<String> NEEDS_CONTENT = Set.of("run", "apply", "execute", "async-run", "when", "rows");
+    private static final Set<String> NEEDS_CONTENT = Set.of("run", "apply", "execute", "async-run", "when", "rows", "init");
 
     /** What the parsers need in a map though the XML schema cannot say so: there it may be written another way. */
     private static final Map<String, List<String>> PARSER_NEEDS = Map.of("when", List.of("condition"),
@@ -58,7 +58,7 @@ final class YamlSchemaGenerator {
 
     static {
         KEY_DESCRIPTIONS.put("$schema", "The schema of this file, for editors. Ignored by rulii.");
-        KEY_DESCRIPTIONS.put(YamlSpec.SCRIPTING, "The script language used where a script names none.");
+        KEY_DESCRIPTIONS.put(YamlSpec.SCRIPTING, "The script language used where a script names none, and init scripts: common functions for every script of a language.");
         KEY_DESCRIPTIONS.put(YamlSpec.DEFAULTS, "The category and tags of every definition in this file.");
         KEY_DESCRIPTIONS.put(YamlSpec.IMPORTS, "Files read before this one: .yaml, .yml, .json or .xml, relative to this file or with a prefix such as classpath:.");
         KEY_DESCRIPTIONS.put(YamlSpec.RULES, "Rules: a condition (given) and actions (then, otherwise).");
@@ -76,6 +76,7 @@ final class YamlSchemaGenerator {
         DESCRIPTIONS.put("input", "An input column: the binding of its name, another binding, or the value of expr.");
         DESCRIPTIONS.put("output", "An output column, with an optional default for when no row matches.");
         DESCRIPTIONS.put("rows", "The rows: a pipe grid as text, or { file: ... } naming a pipe grid or .csv file (relative to this file, classpath: or file:).");
+        DESCRIPTIONS.put("init", "Common functions for a script language, added before any rule is built: the script as text, as { language, expr }, or as { language, file } (relative to this file, classpath: or file:).");
         DESCRIPTIONS.put("bind", "Binds a value: value, ref (a bean) or expr (a script).");
         DESCRIPTIONS.put("run", "Runs a rule, rule set or rule flow: a name, a beanRef or a class.");
         DESCRIPTIONS.put("apply", "Runs a script and keeps its result under as.");
@@ -318,6 +319,7 @@ final class YamlSchemaGenerator {
         spec.requiredChildren.forEach(child -> required.add(spec.children.get(child).yamlKey()));
         PARSER_NEEDS.getOrDefault(spec.name, List.of()).forEach(need -> required.add(YamlSpec.yamlKey(need)));
         if (!required.isEmpty()) result.put("required", required);
+        if (spec.name.equals("init")) result.put("oneOf", List.of(map("required", List.of("expr")), map("required", List.of("file"))));
         result.put("additionalProperties", false);
         return result;
     }
@@ -377,6 +379,7 @@ final class YamlSchemaGenerator {
             // the reader refuses a blank script, required key or shorthand
             default -> map("$ref", !inObject || "expr".equals(attribute) || spec.required.contains(attribute)
                     || PARSER_NEEDS.getOrDefault(spec.name, List.of()).contains(attribute)
+                    || spec.name.equals("init") && attribute.equals("file")
                     ? "#/$defs/nonBlank" : "#/$defs/scalar");
         };
         if (type.placeholder()) value = map("anyOf", List.of(value, map("$ref", "#/$defs/placeholder")));

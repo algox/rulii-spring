@@ -39,6 +39,19 @@ final class BeanSources {
     }
 
     /**
+     * The file that declares the named bean.
+     *
+     * @param beanFactory the factory the bean lives in; may be null.
+     * @param beanName    the bean's name; may be null.
+     * @return the file, or null when unknown.
+     */
+    static Resource resourceOf(BeanFactory beanFactory, String beanName) {
+        if (beanName == null || !(beanFactory instanceof ConfigurableListableBeanFactory factory)
+                || !factory.containsBeanDefinition(beanName)) return null;
+        return factory.getBeanDefinition(beanName) instanceof AbstractBeanDefinition definition ? definition.getResource() : null;
+    }
+
+    /**
      * The source of the named bean's definition.
      *
      * @param beanFactory the factory the bean lives in; may be null.

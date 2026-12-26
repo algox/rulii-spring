@@ -1,0 +1,3 @@
+scripting:
+  init:
+    - file: nope.js

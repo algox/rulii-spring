@@ -52,7 +52,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class YamlSchemaValidationTest {
 
     private static final List<Path> FIXTURE_FOLDERS = List.of(Path.of("src/test/resources/yaml"),
-            Path.of("src/test/resources/rules/yaml-scan"), Path.of("src/test/resources/rules/yaml-mixed"));
+            Path.of("src/test/resources/rules/yaml-scan"), Path.of("src/test/resources/rules/yaml-mixed"),
+            Path.of("src/test/resources/rules/script-init"));
 
     private final Schema schema = load();
 
@@ -213,6 +214,12 @@ class YamlSchemaValidationTest {
         broken.put("rows with nothing after it", table + inputs + outputs + "    rows:\n");
         broken.put("rows without a file", table + inputs + outputs + "    rows: {}\n");
         broken.put("blank rows", table + inputs + outputs + "    rows: \" \"\n");
+        broken.put("init without a script", "scripting: { init: [ { language: js } ] }\n");
+        broken.put("init with a script and a file", "scripting: { init: [ { expr: x, file: a.js } ] }\n");
+        broken.put("blank init", "scripting: { init: \" \" }\n");
+        broken.put("init with a blank file", "scripting: { init: { file: \" \" } }\n");
+        broken.put("empty init", "scripting: { init: {} }\n");
+        broken.put("init with an unknown key", "scripting: { init: { fil: a.js } }\n");
         broken.put("rows with a blank file", table + inputs + outputs + "    rows: { file: \" \" }\n");
         for (String validator : List.of("in", "startsWith", "endsWith")) {
             broken.put(validator + " with nothing to compare to", "validators:\n  - " + validator + ": { name: I, binding: x }\n");

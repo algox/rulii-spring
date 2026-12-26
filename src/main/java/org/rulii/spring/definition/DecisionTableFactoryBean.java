@@ -32,8 +32,6 @@ import org.springframework.beans.factory.BeanFactoryAware;
 import org.springframework.beans.factory.BeanNameAware;
 import org.springframework.beans.factory.FactoryBean;
 import org.springframework.beans.factory.InitializingBean;
-import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
-import org.springframework.beans.factory.support.AbstractBeanDefinition;
 import org.springframework.context.ResourceLoaderAware;
 import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.Resource;
@@ -175,12 +173,12 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
      * path. Anything else with a scheme is refused.
      */
     private Resource rowsResource(String file, String label, String declaredAt) {
-        if (file.contains(":") && !RuleFiles.isAbsolute(file) && !file.startsWith("classpath:") && !file.startsWith("file:")) {
+        if (!RuleFiles.isFile(file)) {
             throw new DecisionTableException("Decision table [" + name + "]: rows are read from a file, a path relative "
                     + "to this file, classpath: or file:, not from [" + file + "]" + where(declaredAt) + ".");
         }
         try {
-            return RuleFiles.resolve(file, declaringResource(), resourceLoader);
+            return RuleFiles.resolve(file, BeanSources.resourceOf(beanFactory, beanName), resourceLoader);
         } catch (IOException e) {
             throw unreadable(label, declaredAt, e);
         }
@@ -200,12 +198,6 @@ public class DecisionTableFactoryBean implements FactoryBean<DecisionTable>, Ini
         if (file.startsWith("classpath:") || file.startsWith("file:") || RuleFiles.isAbsolute(file)
                 || source == null || source.getFileName() == null) return file;
         return StringUtils.cleanPath(StringUtils.applyRelativePath(source.getFileName(), file));
-    }
-
-    private Resource declaringResource() {
-        if (beanName == null || !(beanFactory instanceof ConfigurableListableBeanFactory factory)
-                || !factory.containsBeanDefinition(beanName)) return null;
-        return factory.getBeanDefinition(beanName) instanceof AbstractBeanDefinition definition ? definition.getResource() : null;
     }
 
     private static String where(String declaredAt) {

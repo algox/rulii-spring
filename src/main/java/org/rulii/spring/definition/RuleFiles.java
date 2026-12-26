@@ -50,6 +50,17 @@ final class RuleFiles {
     }
 
     /**
+     * Whether a path names a file: absolute, relative, {@code classpath:} or {@code file:}. Anything else with a scheme
+     * does not.
+     *
+     * @param path the path; never null.
+     * @return true for a file.
+     */
+    static boolean isFile(String path) {
+        return !path.contains(":") || isAbsolute(path) || path.startsWith("classpath:") || path.startsWith("file:");
+    }
+
+    /**
      * The file a rule file names: an absolute path, a location with a prefix ({@code classpath:}, {@code file:}), or a
      * path relative to the file naming it.
      *

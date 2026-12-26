@@ -159,7 +159,7 @@ final class YamlSpec {
             VALIDATION_RULES = "validationRules", VALIDATORS = "validators", RULESETS = "rulesets", RULEFLOWS = "ruleflows",
             DECISION_TABLES = "decisionTables";
 
-    static final Element SCRIPTING_SPEC = new Element("scripting").defaultValue("defaultLanguage", "el");
+    static final Element SCRIPTING_SPEC = scripting();
     static final Element DEFAULTS_SPEC = new Element("defaults").attributes("category", "tags").listAttribute("tags");
     /** The validator options the XML schema types as boolean (kept equal to it by YamlSpecXsdDriftTest); before PREDEFINED. */
     private static final Set<String> VALIDATOR_BOOLEANS = Set.of("failOnNull", "inclusive", "allowSpace", "caseSensitive",
@@ -213,6 +213,12 @@ final class YamlSpec {
 
     private static Element named(String name) {
         return new Element(name).required("name").attributes("description", "category", "tags").listAttribute("tags");
+    }
+
+    private static Element scripting() {
+        Element init = new Element("init").attributes("expr", "language", "file");
+        init.text = true;
+        return new Element("scripting").defaultValue("defaultLanguage", "el").children(init, "init");
     }
 
     private static Element rule() {

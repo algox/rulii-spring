@@ -1,0 +1,8 @@
+scripting:
+  defaultLanguage: js
+  init: |
+    const RATE = ${test.rate};
+    const label = v => `\${v}!`;
+rules:
+  - name: Labelled
+    given: label(RATE) == '3!'
