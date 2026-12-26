@@ -8,6 +8,9 @@ user-invocable: true
 
 Use this guide when the user asks to create, design, or explain a RuleSet.
 
+If the rules differ only in their values (bands, rates, codes) and one of them decides, write a decision table instead:
+`/new-decision-table`.
+
 ## 1. Minimal RuleSet
 
 ```java
@@ -37,6 +40,7 @@ RuleSet.builder()
   .with(name)                     // required; name must match [a-zA-Z$_][a-zA-Z0-9$_]*
   .with(name, description)        // optional description
   .description(...)               // set/override description after .with()
+  .category("Pricing").tags("a")  // to find it in the registry
   .param(name, Type.class)        // declare required input (validated before run)
   .param(name, Type.class, false) // optional input
   .param(name, Type.class, defaultValueFunction) // optional with default
@@ -193,7 +197,7 @@ RuleSet<String> ruleSet = RuleSet.builder()
         .with("ClassifyRuleSet")
         .rule(...)
         .resultExtractor(Functions.function(
-                (RuleSetExecutionStatus status) -> status.getPassed().isEmpty() ? "REJECTED" : "APPROVED"
+                (RuleSetExecutionStatus ruleSetStatus) -> ruleSetStatus.getPassed().isEmpty() ? "REJECTED" : "APPROVED"
         ))
         .build();
 
@@ -212,14 +216,15 @@ Any exception thrown while the rule set runs triggers the error handler: the pre
 
 ### Custom error handler
 ```java
-.errorHandler(Functions.function((RuleContext ctx, RuleSet<?> rs, RuleSetExecutionStatus status, Exception ex) -> {
-    log.error("RuleSet [{}] failed: {}", rs.getName(), ex.getMessage());
+.errorHandler(Functions.function((RuleContext ruleContext, RuleSet<?> ruleSet, RuleSetExecutionStatus ruleSetStatus, Exception ex) -> {
+    log.error("RuleSet [{}] failed: {}", ruleSet.getName(), ex.getMessage());
     return null;   // swallow; return a value; or rethrow
 }))
 ```
 
-The handler can receive any subset of `(RuleContext, RuleSet<?>, RuleSetExecutionStatus, Exception)` —
-the framework matches by type, so you only declare the parameters you need.
+The handler can receive any subset of `(RuleContext, RuleSet<?>, RuleSetExecutionStatus, Exception)`: declare only the ones
+you need. Give them the reserved names `ruleContext`, `ruleSet`, `ruleSetStatus`, `ex`, also in stop conditions and result
+extractors. Another name is matched by type, which fails with "Multiple matches found" when this RuleSet runs inside another.
 
 ---
 

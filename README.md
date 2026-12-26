@@ -599,6 +599,7 @@ If you have Claude Code installed, invoke any skill with its slash command from 
 |---|---|---|
 | New Rule | `/new-rule` | Creates a rulii `@Rule` class with Spring injection — covers declarative and lambda styles, `@Value`, `@Autowired`, `ObjectFactory`, and preConditions |
 | New RuleSet | `/new-ruleset` | Full RuleSet builder API — lifecycle hooks, input params, stop conditions, `.validating()` mode, and Spring `@Bean` wiring with `@RuleScan` and `@Qualifier` |
+| New RuleFlow | `/new-ruleflow` | Builds a flow in Java: steps, branches, loops, async steps, error handlers and when they must end the flow, and running it in a Spring application |
 | New Decision Table | `/new-decision-table` | When a table beats separate rules, cell syntax, hit policies, defaults, and tables in YAML and XML rule files with their rows in place or in Markdown or CSV files |
 | New Validation Rule | `/new-validation-rule` | Creates a custom `ValueValidationRule` with its companion builder — covers supported types, `isValid()` logic, violation customisation, and the full checklist |
 | New YAML Rules | `/new-yaml-rules` | Declares rules, checks, rule sets and flows in YAML or JSON rule files: loading, quoting, placeholders, shared functions, every flow step, and what start-up errors mean |
@@ -615,6 +616,7 @@ copy the skills into your own project's `.claude/skills/` directory:
 ```bash
 cp -r <path-to-rulii-spring>/.claude/skills/new-rule             .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-ruleset           .claude/skills/
+cp -r <path-to-rulii-spring>/.claude/skills/new-ruleflow          .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-decision-table    .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-validation-rule   .claude/skills/
 cp -r <path-to-rulii-spring>/.claude/skills/new-yaml-rules        .claude/skills/

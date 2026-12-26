@@ -10,6 +10,9 @@ Use this guide when the user wants to define rulii rules or rulesets in a Spring
 
 ---
 
+YAML can declare the same things with less to type; for a new project prefer it, `/new-yaml-rules`.
+Rules that differ only in their values belong in a decision table (`<r:decisionTable>`), `/new-decision-table`.
+
 ## 1. Namespace declaration (required boilerplate)
 
 Every rulii XML file must include the namespace and XSD location:
@@ -34,6 +37,16 @@ Every rulii XML file must include the namespace and XSD location:
 ```
 
 The `<r:scripting defaultLanguage="el"/>` declaration applies to the whole file, wherever it is placed. It is optional: without it the default language is `el` (SpEL). A `language` attribute on an element overrides it for that one expression.
+
+### Functions that several scripts share (2.4)
+
+```xml
+<r:scripting>
+    <r:init>T(com.acme.Money)</r:init>        <!-- its public static methods: #percentOf(#ctx.total, 10) -->
+</r:scripting>
+```
+
+They reach the scripts of every rule file. For `js`, write `<r:init language="js" file="pricing.js"/>`.
 
 ---
 

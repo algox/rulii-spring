@@ -8,6 +8,8 @@ user-invocable: true
 
 Use this guide when the user wants to define a rulii `RuleFlow` — a pipeline of commands composing Rules, RuleSets, and other RuleFlows — in a Spring XML context file using the `http://www.rulii.org/schema/rulii` namespace. The XML grammar mirrors the `RuleFlow.builder()` DSL, with script expressions substituting the builder's lambdas.
 
+YAML can declare the same things with less to type; for a new project prefer it, `/new-yaml-rules`.
+
 ---
 
 ## 1. Namespace declaration (required boilerplate)
@@ -81,6 +83,7 @@ Bodies (`then`, `otherwise`, `for-each`, `scope`, `then-run`, `on-exception`) co
 <r:run class="com.example.TaxRule"/>  <!-- RuleRegistry lookup by rule class at EXECUTION time -->
 ```
 
+- A decision table is a target like the others: `<r:run bean-ref="memberDiscount" as="discount"/>`, then `#ctx.discount.get('percent')` (2.4, `/new-decision-table`)
 - `bean-ref` fails at startup if the bean is missing — safest for fixed wiring
 - `name`/`class` defer to the registry each execution — use when the rule set is dynamic
 - Bind the result with `as="result"` (optionally `scope="scopeName"`); supply step-scoped **literal** parameters with `<r:with name="x" value="10"/>` children (with-param values are constants — a core `BindingDeclaration` semantic; for computed values `bind` before the run)
@@ -152,7 +155,7 @@ Bodies (`then`, `otherwise`, `for-each`, `scope`, `then-run`, `on-exception`) co
 </r:on-exception>
 ```
 
-The caught exception is bound as `ex` inside the handler body (`#ctx.ex.message`). The step handler is checked first, then the global handler. A matched step handler swallows the exception and execution continues with the next command. A matched global handler swallows it too, and from rulii 2.3.0 the flow continues with the next top-level command; a failure inside `<r:when>`, `<r:for-each>` or `<r:scope>` abandons the rest of that container first. Up to 2.2.0 the global handler ended the flow (the finalizer and `returning` still ran). To stop the flow on 2.3.0, end the handler body with `<r:exit/>` (the flow then returns its `RuleContext`). `exception` defaults to `java.lang.Exception`.
+The caught exception is bound as `ex` inside the handler body (`#ctx.ex.message`). The step handler is checked first, then the global handler. A matched step handler swallows the exception and execution continues with the next command. A matched global handler swallows it too, and from rulii 2.3.0 the flow continues with the next top-level command; a failure inside `<r:when>`, `<r:for-each>` or `<r:scope>` abandons the rest of that container first. Up to 2.2.0 the global handler ended the flow (the finalizer and `returning` still ran). **When the next steps make no sense after a failure, end the handler body with `<r:exit/>`** (the flow then returns its `RuleContext`): nothing fails when it is missing. `exception` defaults to `java.lang.Exception`.
 
 ---
 
