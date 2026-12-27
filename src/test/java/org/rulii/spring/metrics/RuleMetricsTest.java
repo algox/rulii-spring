@@ -213,15 +213,25 @@ class RuleMetricsTest {
         assertEquals(1, rule("Adult", "error", "IllegalStateException"));
     }
 
+    /** Cannot be printed: the engine's message for a call that failed ends in an Error of its own. */
+    private static class Unprintable {
+        @Override
+        public String toString() {
+            throw new AssertionError("cannot be printed");
+        }
+    }
+
     /** An Error in the engine's own frames ends the runs it goes through, and nothing reports it. */
     @Test
     void anErrorThatGoesThroughIsNoSuccess() {
-        RuleSet<?>[] itself = new RuleSet<?>[1];
-        itself[0] = RuleSet.builder().with("Deep").rule(Rule.builder().name("Again").given(condition(() -> true))
-                .then(action((RuleContext ruleContext) -> { itself[0].run(ruleContext); })).build()).build();
-        Throwable thrown = assertThrows(Throwable.class, () -> itself[0].run());
-        assertTrue(runs("ruleset", "Deep", "success", "none") <= 0, "no level of it got to its end: " + thrown);
-        assertTrue(registry.find("rulii.ruleset.time").tag("outcome", "error").timers().stream().mapToLong(Timer::count).sum() > 0);
+        Rule fails = Rule.builder().name("Fails").given(condition(() -> true))
+                .then(action((Unprintable value) -> { throw new IllegalStateException("no"); })).build();
+        RuleSet<?> ruleSet = RuleSet.builder().with("Broken").rule(fails).build();
+        Bindings bindings = Bindings.builder().standard();
+        bindings.bind("value", Unprintable.class, new Unprintable());
+        assertThrows(AssertionError.class, () -> ruleSet.run(bindings));
+        assertEquals(1, runs("ruleset", "Broken", "error", "Error"));
+        assertEquals(0, runs("ruleset", "Broken", "success", "none"));
     }
 
     private static DecisionTable table(HitPolicy policy, NoMatchPolicy noMatch) {
