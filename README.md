@@ -122,13 +122,13 @@ Full details in the [changelog](change-log.md).
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-spring</artifactId>
-    <version>2.3.0</version>
+    <version>2.4.0</version>
 </dependency>
 ```
 
 **Gradle**
 ```groovy
-implementation 'org.rulii:rulii-spring:2.3.0'
+implementation 'org.rulii:rulii-spring:2.4.0'
 ```
 
 > rulii-spring transitively pulls in `org.rulii:rulii`. You do not need to declare it separately.
@@ -340,7 +340,7 @@ rulii-spring makes it the application's Bean Validation provider, wired into the
 <dependency>
     <groupId>org.rulii</groupId>
     <artifactId>rulii-bean-validation</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
 </dependency>
 ```
 

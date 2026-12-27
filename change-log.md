@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.4.0] (unreleased)
+## [2.4.0]
 
 Built against rulii `2.4.0`.
 
